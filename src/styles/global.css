@@ -178,15 +178,26 @@ html[data-style="journal"] :is(
   border-radius: 14px;
   box-shadow: 0 7px 20px rgba(107, 79, 58, 0.09);
 }
-html[data-style="journal"] .paper-card:nth-of-type(even),
-html[data-style="journal"] :is(.assess-card, .train-card, .scene-card, .quick-card):nth-child(4n+2) { background: var(--note-1); }
-html[data-style="journal"] .paper-card:nth-of-type(3n),
-html[data-style="journal"] :is(.assess-card, .train-card, .scene-card, .quick-card):nth-child(4n+3) { background: var(--note-2); }
-html[data-style="journal"] .paper-card:nth-of-type(4n),
-html[data-style="journal"] :is(.assess-card, .train-card, .scene-card, .quick-card):nth-child(4n+4) { background: var(--note-3); }
-html[data-style="journal"] :is(.assess-card, .train-card, .scene-card, .quick-card):nth-child(4n+5) { background: var(--note-4); }
+html[data-style="journal"] .paper-card:nth-of-type(even) { background: var(--note-1); }
+html[data-style="journal"] .paper-card:nth-of-type(3n) { background: var(--note-2); }
+html[data-style="journal"] .paper-card:nth-of-type(4n) { background: var(--note-3); }
+/* 测评卡用 background-color 换便签色，保留右上角 1/4 圆渐变 */
+html[data-style="journal"] :is(.assess-card, .train-card, .scene-card, .quick-card):nth-child(4n+2) { background-color: var(--note-1); }
+html[data-style="journal"] :is(.assess-card, .train-card, .scene-card, .quick-card):nth-child(4n+3) { background-color: var(--note-2); }
+html[data-style="journal"] :is(.assess-card, .train-card, .scene-card, .quick-card):nth-child(4n+4) { background-color: var(--note-3); }
+html[data-style="journal"] :is(.assess-card, .train-card, .scene-card, .quick-card):nth-child(4n+5) { background-color: var(--note-4); }
 
-/* 全站唯一纸胶带：小号细条纹，贴在卡片内侧上沿，绝不被 overflow:hidden 裁掉 */
+/* 纸胶带：跨在卡片上沿，一半贴在「墙」上、一半压住「纸」，把便签粘到页面背景上。
+   上探 8px 不压卡片文字；对应卡片取消 overflow:hidden，避免胶带被裁成半截。 */
+html[data-style="journal"] :is(
+  .paper-card, .assess-card, .train-card, .scene-card, .quick-card,
+  .detail-hero, .train-item-hero, .quiz-card, .result-hero, .mbti-result-hero,
+  .practice-scene-card, .practice-answer-card, .training-overview,
+  .fortune-tool-card, .fortune-form-card, .fortune-result-card,
+  .daily-main-card, .trend-history-card, .model-status-card
+) {
+  overflow: visible;
+}
 html[data-style="journal"] :is(
   .paper-card, .assess-card, .train-card, .scene-card, .quick-card,
   .detail-hero, .train-item-hero, .quiz-card, .result-hero, .mbti-result-hero,
@@ -197,17 +208,21 @@ html[data-style="journal"] :is(
   content: "";
   position: absolute;
   z-index: 3;
-  top: 3px;
-  left: 24px;
-  width: 52px;
-  height: 11px;
+  top: -8px;
+  left: 28px;
+  width: 72px;
+  height: 16px;
   border-radius: 1px;
   background: repeating-linear-gradient(90deg, var(--tape-stripe) 0 3px, var(--tape-gap) 3px 5px);
-  box-shadow: 0 1px 3px var(--tape-shadow);
+  box-shadow: 0 2px 5px var(--tape-shadow);
   clip-path: polygon(0 10%, 4% 0, 96% 3%, 100% 12%, 98% 90%, 3% 100%);
   transform: rotate(-2.4deg);
   pointer-events: none;
 }
+/* 便签纸不再需要那些被 overflow:hidden 裁切的氛围圆斑与大水印 */
+html[data-style="journal"] :is(.result-hero, .ai-insight-card, .ai-review-card)::after,
+html[data-style="journal"] .scene-blob,
+html[data-style="journal"] .detail-watermark { display: none; }
 html[data-style="journal"] .progress-bar,
 html[data-style="journal"] .bar-track,
 html[data-style="journal"] .quotient-tile { border-radius: 6px; }
@@ -219,49 +234,49 @@ html[data-style="journal"] .scene-card {
   --card: #fffdf7;
 }
 
-/* 夜间手账：冷蓝灰纸底 + 低饱和暗色便签 + 暖金胶带，避免暗棕发闷 */
+/* 夜间手账：同一套暖纸便签的整体调暗版（不是另一套默认主题），色调沉稳不刺眼 */
 html[data-style="journal"][data-theme="dark"] {
   color-scheme: dark;
-  --bg: #101924;
-  --bg-deep: #0c141d;
-  --card: #1a2530;
-  --card-raised: #22303c;
-  --ink: #edf2f7;
-  --ink-2: #c7d4e0;
-  --ink-3: #9fb1c2;
-  --line: rgba(178, 203, 224, 0.26);
-  --line-strong: rgba(178, 203, 224, 0.40);
-  --dot: rgba(180, 207, 230, 0.045);
-  --dot-soft: rgba(180, 207, 230, 0.025);
-  --brand: #5cc79b;
-  --brand-deep: #8fe0bd;
-  --brand-solid: #1f6e4d;
-  --brand-solid-deep: #17563c;
-  --brand-soft: #1a332c;
-  --brand-line: #2c5145;
-  --accent: #d8b47c;
-  --accent-deep: #e8caa0;
-  --accent-soft: #2b2a28;
-  --accent-line: #4b453c;
-  --accent-solid: #1f6e4d;
-  --accent-solid-deep: #17563c;
-  --accent-fg: #fffdf8;
-  --tape-stripe: rgba(214, 179, 126, 0.46);
-  --tape-gap: rgba(214, 179, 126, 0.28);
-  --tape-shadow: rgba(0, 0, 0, 0.30);
-  --note-1: #1f2b35;
-  --note-2: #1b2b31;
-  --note-3: #1d2a38;
-  --note-4: #242b35;
-  --shadow-card: 0 10px 28px rgba(0, 0, 0, 0.34);
-  --shadow-soft: 0 6px 18px rgba(0, 0, 0, 0.28);
+  --bg: #211c17;
+  --bg-deep: #1a1612;
+  --card: #2b251e;
+  --card-raised: #332c24;
+  --ink: #eae0d0;
+  --ink-2: #d2c4b0;
+  --ink-3: #b5a48e;
+  --line: rgba(232, 220, 203, 0.22);
+  --line-strong: rgba(232, 220, 203, 0.34);
+  --dot: rgba(232, 220, 203, 0.035);
+  --dot-soft: rgba(232, 220, 203, 0.02);
+  --brand: #4fbe8b;
+  --brand-deep: #7bd3ac;
+  --brand-solid: #1f7a50;
+  --brand-solid-deep: #17603e;
+  --brand-soft: #23372c;
+  --brand-line: #3e5445;
+  --accent: #c89b6b;
+  --accent-deep: #e0b88b;
+  --accent-soft: #322a21;
+  --accent-line: #4e4134;
+  --accent-solid: #1f7a50;
+  --accent-solid-deep: #17603e;
+  --accent-fg: #f4f0e6;
+  --tape-stripe: rgba(200, 155, 107, 0.40);
+  --tape-gap: rgba(200, 155, 107, 0.25);
+  --tape-shadow: rgba(0, 0, 0, 0.28);
+  --note-1: #2e2820;
+  --note-2: #262a23;
+  --note-3: #242b2e;
+  --note-4: #2c2426;
+  --shadow-card: 0 10px 28px rgba(0, 0, 0, 0.30);
+  --shadow-soft: 0 6px 18px rgba(0, 0, 0, 0.26);
 }
 html[data-style="journal"][data-theme="dark"] body {
-  background-color: #101924;
+  background-color: #211c17;
   background-image:
-    radial-gradient(rgba(180, 207, 230, 0.045) 0.8px, transparent 0.8px),
-    repeating-linear-gradient(0deg, rgba(180, 207, 230, 0.038) 0, rgba(180, 207, 230, 0.038) 1px, transparent 1px, transparent 28px),
-    repeating-linear-gradient(90deg, rgba(180, 207, 230, 0.038) 0, rgba(180, 207, 230, 0.038) 1px, transparent 1px, transparent 28px);
+    radial-gradient(rgba(232, 220, 203, 0.035) 0.8px, transparent 0.8px),
+    repeating-linear-gradient(0deg, rgba(232, 220, 203, 0.03) 0, rgba(232, 220, 203, 0.03) 1px, transparent 1px, transparent 28px),
+    repeating-linear-gradient(90deg, rgba(232, 220, 203, 0.03) 0, rgba(232, 220, 203, 0.03) 1px, transparent 1px, transparent 28px);
   background-size: 7px 7px, 100% 100%, 100% 100%;
   background-position: 0 0;
   background-repeat: repeat;
@@ -276,23 +291,22 @@ html[data-style="journal"][data-theme="dark"] :is(
   .ai-insight-card, .ai-review-card, .daily-main-card, .daily-response-card,
   .trend-history-card, .note-card
 ) {
-  border-color: rgba(178, 203, 224, 0.28);
+  border-color: rgba(232, 220, 203, 0.24);
   background: var(--card);
 }
-html[data-style="journal"][data-theme="dark"] .paper-card:nth-of-type(even),
-html[data-style="journal"][data-theme="dark"] :is(.assess-card, .train-card, .scene-card, .quick-card):nth-child(4n+2) { background: var(--note-1); }
-html[data-style="journal"][data-theme="dark"] .paper-card:nth-of-type(3n),
-html[data-style="journal"][data-theme="dark"] :is(.assess-card, .train-card, .scene-card, .quick-card):nth-child(4n+3) { background: var(--note-2); }
-html[data-style="journal"][data-theme="dark"] .paper-card:nth-of-type(4n),
-html[data-style="journal"][data-theme="dark"] :is(.assess-card, .train-card, .scene-card, .quick-card):nth-child(4n+4) { background: var(--note-3); }
-html[data-style="journal"][data-theme="dark"] :is(.assess-card, .train-card, .scene-card, .quick-card):nth-child(4n+5) { background: var(--note-4); }
+html[data-style="journal"][data-theme="dark"] .paper-card:nth-of-type(even) { background: var(--note-1); }
+html[data-style="journal"][data-theme="dark"] .paper-card:nth-of-type(3n) { background: var(--note-2); }
+html[data-style="journal"][data-theme="dark"] .paper-card:nth-of-type(4n) { background: var(--note-3); }
+html[data-style="journal"][data-theme="dark"] :is(.assess-card, .train-card, .scene-card, .quick-card):nth-child(4n+2) { background-color: var(--note-1); }
+html[data-style="journal"][data-theme="dark"] :is(.assess-card, .train-card, .scene-card, .quick-card):nth-child(4n+3) { background-color: var(--note-2); }
+html[data-style="journal"][data-theme="dark"] :is(.assess-card, .train-card, .scene-card, .quick-card):nth-child(4n+4) { background-color: var(--note-3); }
+html[data-style="journal"][data-theme="dark"] :is(.assess-card, .train-card, .scene-card, .quick-card):nth-child(4n+5) { background-color: var(--note-4); }
 html[data-style="journal"][data-theme="dark"] .scene-card {
-  --ink: #edf2f7;
-  --ink-2: #c7d4e0;
-  --ink-3: #b0c2d2;
-  --card: #1a2530;
+  --ink: #eae0d0;
+  --ink-2: #d2c4b0;
+  --ink-3: #b5a48e;
+  --card: #2b251e;
 }
-html[data-style="journal"][data-theme="dark"] .detail-watermark { display: none; }
 
 /* ─────────────────────────────
    视觉风格 B：自定义模式（与小程序 style-ip 对齐，开放外观自定义）
@@ -339,13 +353,13 @@ html[data-style="custom"] body {
 }
 html[data-style="custom"][data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0c1512;
-  --bg-deep: #112019;
-  --card: #14201a;
-  --card-raised: #1a2a22;
-  --ink: #eaf4ee;
-  --ink-2: #b9cfc2;
-  --ink-3: #96b1a3;
+  --bg: #0f1713;
+  --bg-deep: #131e18;
+  --card: #17231d;
+  --card-raised: #1d2c24;
+  --ink: #dce6df;
+  --ink-2: #b4c8bc;
+  --ink-3: #94aa9d;
   --line: #24382c;
   --line-strong: #355442;
   --dot: rgba(203, 230, 211, 0.045);

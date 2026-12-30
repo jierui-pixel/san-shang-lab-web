@@ -82,6 +82,30 @@ export function darkenHex(hex: string, ratio = 0.84): string {
   return '#' + to(c.r) + to(c.g) + to(c.b);
 }
 
+/** 按比例混合两个十六进制色，用于夜间模式保留用户色相的同时调暗或提亮 */
+export function mixHex(a: string, b: string, ratio: number): string {
+  const ca = rgbOf(a);
+  const cb = rgbOf(b);
+  if (!ca || !cb) return a;
+  const t = Math.min(Math.max(ratio, 0), 1);
+  const to = (x: number, y: number) => Math.round(x * (1 - t) + y * t).toString(16).padStart(2, '0');
+  return '#' + to(ca.r, cb.r) + to(ca.g, cb.g) + to(ca.b, cb.b);
+}
+
+/** 夜间字色：保留用户所选色相，暗色提亮到可读、亮色压低刺眼感 */
+function adaptInkForNight(hex: string): string {
+  const lum = luminance(hex);
+  return mixHex(hex, lum < 0.5 ? '#DCD8CE' : '#C6C8C2', lum < 0.5 ? 0.76 : 0.28);
+}
+
+/** 夜间强调色：过暗则提亮、过亮则压暗，保持同一色相且不刺眼 */
+function adaptAccentForNight(hex: string): string {
+  const lum = luminance(hex);
+  if (lum < 0.22) return mixHex(hex, '#C8CCC6', 0.30);
+  if (lum > 0.68) return mixHex(hex, '#1A1F1B', 0.22);
+  return hex;
+}
+
 /** HSV → #RRGGBB，供调色盘实时取色 */
 export function hsvToHex(h: number, s: number, v: number): string {
   const hue = ((h % 360) + 360) % 360;
@@ -296,18 +320,24 @@ export function applyAppearance(root: HTMLElement, settings: Settings, dark: boo
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) {
     const color = dark
-      ? (custom ? '#0C1512' : '#101924')
+      ? (custom ? '#0F1713' : '#211C17')
       : (custom ? '#F2FBF6' : '#FBF6EE');
     meta.setAttribute('content', color);
   }
 
-  // 手账便签固定原配色，与小程序一致：自定义项只在自定义模式下生效
+  // 手账便签固定原配色，与小程序一致：自定义项只在自定义模式下生效。
+  // 夜间模式不覆盖风格与自定义项，只把当前选择整体调暗、降低刺眼感。
   if (custom) {
-    if (s.background && !dark) {
-      const alpha = Math.round(((100 - s.bgOpacity) / 100) * 0.94 * 100) / 100;
-      const shade = s.bgTone === 'dark'
-        ? `rgba(12, 16, 14, ${alpha})`
-        : `rgba(255, 253, 247, ${alpha})`;
+    if (s.background) {
+      // 夜间不隐藏照片，改为加一层暗色纱，保留用户背景同时压低亮度
+      const alpha = dark
+        ? Math.round((0.48 + ((100 - s.bgOpacity) / 100) * 0.44) * 100) / 100
+        : Math.round(((100 - s.bgOpacity) / 100) * 0.94 * 100) / 100;
+      const shade = dark
+        ? `rgba(10, 14, 12, ${alpha})`
+        : s.bgTone === 'dark'
+          ? `rgba(12, 16, 14, ${alpha})`
+          : `rgba(255, 253, 247, ${alpha})`;
       root.style.setProperty('--bg-photo', `url("${s.background}")`);
       // background-image 只接受 <image>，遮罩须写成渐变层而不是纯 rgba 颜色
       root.style.setProperty('--bg-shade', `linear-gradient(${shade}, ${shade})`);
@@ -316,36 +346,39 @@ export function applyAppearance(root: HTMLElement, settings: Settings, dark: boo
       root.dataset.photo = 'off';
     }
 
-    // 自定义字体色：覆盖正文与次级文字，同时给框线一个默认色（显式框色优先）
+    // 自定义字体色：夜间按色相调和成柔和亮字，既保留用户选色又不刺眼
     const ink = normalizeHex(s.ink);
-    if (ink && !dark) {
-      const base = rgbOf(ink)!;
+    if (ink) {
+      const effective = dark ? adaptInkForNight(ink) : ink;
+      const base = rgbOf(effective)!;
       const rgb = `${base.r}, ${base.g}, ${base.b}`;
-      root.style.setProperty('--ink', ink);
-      root.style.setProperty('--ink-2', `rgba(${rgb}, 0.82)`);
-      root.style.setProperty('--ink-3', `rgba(${rgb}, 0.64)`);
-      root.style.setProperty('--line', `rgba(${rgb}, 0.20)`);
-      root.style.setProperty('--line-strong', `rgba(${rgb}, 0.34)`);
+      root.style.setProperty('--ink', effective);
+      root.style.setProperty('--ink-2', `rgba(${rgb}, ${dark ? 0.78 : 0.82})`);
+      root.style.setProperty('--ink-3', `rgba(${rgb}, ${dark ? 0.60 : 0.64})`);
+      root.style.setProperty('--line', `rgba(${rgb}, ${dark ? 0.18 : 0.20})`);
+      root.style.setProperty('--line-strong', `rgba(${rgb}, ${dark ? 0.32 : 0.34})`);
     }
 
     // 自定义框线色：所有卡片边框、分割线与控件外框统一换色
     const frame = normalizeHex(s.frame);
     if (frame) {
       root.style.setProperty('--frame', frame);
-      root.style.setProperty('--line', rgba(frame, dark ? 0.30 : 0.28));
-      root.style.setProperty('--line-strong', rgba(frame, dark ? 0.52 : 0.46));
+      root.style.setProperty('--line', rgba(frame, dark ? 0.34 : 0.28));
+      root.style.setProperty('--line-strong', rgba(frame, dark ? 0.54 : 0.46));
     }
 
-    // 标签 / 强调色：标签、按钮、选中态与主导航一起换色，前景色按亮度自适应
-    const accent = normalizeHex(s.accent);
-    if (accent) {
+    // 标签 / 强调色：保留用户主色，夜间压低纯白与高亮，前景色按亮度自适应
+    const rawAccent = normalizeHex(s.accent);
+    if (rawAccent) {
+      const accent = dark ? adaptAccentForNight(rawAccent) : rawAccent;
+      const solid = dark ? mixHex(accent, '#18201B', 0.18) : accent;
       root.style.setProperty('--accent', accent);
-      root.style.setProperty('--accent-deep', accent);
-      root.style.setProperty('--accent-soft', rgba(accent, dark ? 0.20 : 0.12));
-      root.style.setProperty('--accent-line', rgba(accent, dark ? 0.40 : 0.28));
-      root.style.setProperty('--accent-solid', accent);
-      root.style.setProperty('--accent-solid-deep', darkenHex(accent));
-      root.style.setProperty('--accent-fg', luminance(accent) > 0.58 ? '#1B241E' : '#FFFDF8');
+      root.style.setProperty('--accent-deep', dark ? mixHex(accent, '#E6E4DC', 0.28) : accent);
+      root.style.setProperty('--accent-soft', rgba(accent, dark ? 0.18 : 0.12));
+      root.style.setProperty('--accent-line', rgba(accent, dark ? 0.36 : 0.28));
+      root.style.setProperty('--accent-solid', solid);
+      root.style.setProperty('--accent-solid-deep', darkenHex(solid));
+      root.style.setProperty('--accent-fg', luminance(solid) > 0.58 ? '#1B241E' : '#F2F0E8');
     }
   } else {
     root.dataset.photo = 'off';
