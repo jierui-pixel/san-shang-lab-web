@@ -266,3 +266,175 @@ html[data-theme="dark"] .data-actions button.danger { color: #e4978e; }
 .highlight-head strong { color: color-mix(in srgb, var(--sec) 56%, var(--ink)); font-family: var(--font-serif); font-size: 0.8rem; white-space: nowrap; }
 .paper-highlight-card h2 { margin: 0 0 6px; font-size: 1.09rem; }
 .paper-highlight-card p { margin: 0; color: var(--ink-2); font-size: 0.79rem; line-height: 1.72; }
+
+/* ═════════════════════════════
+   MBTI 四大家族图鉴与人格结果卡（与小程序版共用形象、配色与黑体）
+   ═════════════════════════════ */
+.mbti-hei,
+.mbti-hei h1, .mbti-hei h2, .mbti-hei h3, .mbti-hei p,
+.mbti-hei strong, .mbti-hei em, .mbti-hei small,
+.mbti-hei span, .mbti-hei button, .mbti-hei li,
+.mbti-hei .type-detail-top h2, .mbti-hei .mbti-type-line strong,
+.mbti-hei .mbti-type-line span {
+  font-family: "SimHei", "黑体", "Heiti SC", "STHeiti", "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif;
+}
+
+.mbti-group {
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 20px;
+  padding: 20px 20px 6px;
+  border-radius: 22px;
+  background: var(--group-soft);
+}
+.mbti-group-ghost {
+  position: absolute;
+  right: 8px;
+  top: -8px;
+  z-index: 0;
+  color: var(--group-color);
+  opacity: 0.10;
+  font-size: clamp(56px, 8vw, 104px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 3px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.mbti-group-head {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.mbti-group-label {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 8px;
+  background: var(--group-color);
+  color: #FFFFFF;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.mbti-group-name {
+  color: var(--group-color);
+  font-size: 1.06rem;
+  font-weight: 700;
+}
+.mbti-group-grid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+.mbti-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.82);
+  box-shadow: 0 6px 18px rgba(47, 81, 58, 0.06);
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.19s ease, box-shadow 0.19s ease;
+}
+.mbti-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 28px rgba(47, 81, 58, 0.11);
+}
+.mbti-card-figure {
+  display: block;
+  width: 100%;
+  aspect-ratio: 512 / 688;
+  background: var(--group-soft);
+  overflow: hidden;
+}
+.mbti-card-figure img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.mbti-card-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 12px 13px;
+}
+.mbti-card-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+.mbti-card-row strong {
+  color: var(--ink);
+  font-size: 0.98rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.mbti-card-row em {
+  color: var(--group-color);
+  font-style: normal;
+  font-size: 0.80rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.mbti-card-copy small {
+  min-height: 2.9em;
+  color: var(--ink-3);
+  font-size: 0.72rem;
+  line-height: 1.5;
+}
+
+/* 结果卡：同款形象更大更突出 + 所属大类半透明大字 */
+.mbti-result-hero {
+  position: relative;
+  overflow: hidden;
+}
+.mbti-result-ghost {
+  position: absolute;
+  right: 10px;
+  top: -12px;
+  z-index: 0;
+  color: var(--sec);
+  opacity: 0.10;
+  font-size: clamp(56px, 8vw, 96px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 3px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.mbti-result-hero > *:not(.mbti-result-ghost) {
+  position: relative;
+  z-index: 1;
+}
+.mbti-result-img {
+  width: 135px;
+  height: 182px;
+  padding: 0;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--sec) 10%, var(--card));
+  object-fit: contain;
+}
+.mbti-hei .type-detail-top img {
+  width: 110px;
+  height: 148px;
+  border-radius: 14px;
+}
+
+@media (max-width: 720px) {
+  .mbti-group { padding: 14px 12px 4px; }
+  .mbti-group-ghost { font-size: 54px; }
+  .mbti-group-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .mbti-result-img { width: 112px; height: 150px; }
+}

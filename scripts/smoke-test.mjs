@@ -148,11 +148,12 @@ console.log('✓ MBTI 测评生成类型', await page.locator('.mbti-type-line s
 
 // 16 型图鉴
 await go('/types');
-assert.equal(await page.locator('.type-card').count(), 16);
-await page.locator('.type-card').first().click();
+assert.equal(await page.locator('.mbti-group').count(), 4, '应按 NT/NF/SJ/SP 四组展示');
+assert.equal(await page.locator('.mbti-card').count(), 16);
+await page.locator('.mbti-card').first().click();
 await page.locator('.modal-card').waitFor({ state: 'visible' });
 await page.locator('.modal-head .icon-button').click();
-console.log('✓ 16 型人格图鉴');
+console.log('✓ 16 型人格图鉴（四组分区）');
 
 // 趋势页、设置、深色
 await go('/trend?key=iq');

@@ -250,8 +250,9 @@ function MbtiView({ record, result }: { record: AssessmentRecord; result: MbtiRe
   const section = SECTION_MAP.career;
 
   return (
-    <>
+    <div className="mbti-result mbti-hei">
       <section className="paper-card mbti-result-hero" style={{ '--sec': type?.color || section.color, '--sec-soft': type?.soft || section.soft } as CSSProperties}>
+        <div className="mbti-result-ghost" aria-hidden="true">{type?.groupName || ''}</div>
         <div className="mbti-result-identity">
           {type?.img && <img src={type.img} alt="" className="mbti-result-img" />}
           <div>
@@ -310,7 +311,7 @@ function MbtiView({ record, result }: { record: AssessmentRecord; result: MbtiRe
           </section>
         </div>
       )}
-    </>
+    </div>
   );
 }
 
