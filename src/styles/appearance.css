@@ -146,6 +146,7 @@
 /* 颜色预设 + 自定义取色 */
 .color-preset-row { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
 .color-dot {
+  position: relative;
   width: 28px; height: 28px; padding: 0; border-radius: 50%;
   border: 2px solid var(--card); box-shadow: 0 0 0 1px var(--line-strong);
   display: grid; place-items: center; color: #fff; cursor: pointer;
@@ -153,6 +154,22 @@
 }
 .color-dot:hover { transform: scale(1.1); }
 .color-dot.is-active { box-shadow: 0 0 0 2px var(--accent); transform: scale(1.08); }
+.color-dot.is-recommended { box-shadow: 0 0 0 1.5px var(--accent), 0 0 0 3.5px var(--card); }
+.color-dot.is-recommended::after {
+  content: "荐";
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--accent-solid);
+  color: var(--accent-fg);
+  font-size: 0.52rem;
+  font-weight: 700;
+}
 .color-dot.is-auto {
   background: linear-gradient(135deg, #fff 0%, #fff 48%, #2f9e6b 52%, #2f9e6b 100%);
   color: var(--ink);
@@ -176,6 +193,23 @@
 }
 .custom-hex:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 2px var(--accent-soft); }
 .custom-field-hint { color: var(--ink-3); font-size: 0.69rem; line-height: 1.5; }
+.photo-palette-bar {
+  display: flex; flex-direction: column; gap: 7px;
+  margin-top: 4px; padding: 9px 11px;
+  border: 1px dashed var(--accent-line); border-radius: 11px;
+  background: color-mix(in srgb, var(--accent-soft) 55%, var(--card));
+}
+.photo-palette-label { display: flex; align-items: center; gap: 5px; color: var(--ink-2); font-size: 0.7rem; line-height: 1.5; }
+.photo-palette-label svg { flex-shrink: 0; color: var(--accent-deep); }
+.photo-palette-chips { display: flex; align-items: center; gap: 6px; }
+.photo-palette-chips > i { width: 17px; height: 17px; border-radius: 50%; border: 1.5px solid var(--card); box-shadow: 0 0 0 1px var(--line-strong); }
+.photo-palette-reset {
+  display: inline-flex; align-items: center; gap: 4px;
+  margin-left: auto; padding: 4px 9px; border-radius: 999px;
+  border: 1px solid var(--accent-line); background: var(--card);
+  color: var(--accent-deep); font-size: 0.68rem; font-weight: 600; cursor: pointer;
+}
+.photo-palette-reset:hover { background: var(--accent-soft); }
 
 /* 实时外观预览 */
 .appearance-preview { display: flex; flex-direction: column; gap: 10px; }

@@ -15,6 +15,7 @@ import {
   Pencil,
   RotateCcw,
   ShieldCheck,
+  Sparkles,
   Sun,
   Trash2,
 } from 'lucide-react';
@@ -26,6 +27,8 @@ import {
   STYLES,
   normalizeHex,
   prepareBackground,
+  recommendFromDataUrl,
+  type PhotoPalette,
 } from '../lib/appearance';
 import { QUOTIENTS } from '../lib/data';
 import {
@@ -56,6 +59,7 @@ function ColorField({
   options,
   onChange,
   hint,
+  recommended,
 }: {
   label: string;
   field: ColorFieldKey;
@@ -63,6 +67,7 @@ function ColorField({
   options: { name: string; color: string }[];
   onChange: (field: ColorFieldKey, color: string) => void;
   hint?: string;
+  recommended?: string;
 }) {
   const [draft, setDraft] = useState(value);
   useEffect(() => setDraft(value), [value]);
@@ -110,6 +115,18 @@ function ColorField({
         >
           {!value && <Check size={13} />}
         </button>
+        {recommended && (
+          <button
+            type="button"
+            className={`color-dot is-recommended ${value === recommended ? 'is-active' : ''}`}
+            style={{ background: recommended }}
+            onClick={() => onChange(field, recommended)}
+            aria-label={`${label}：照片推荐色 ${recommended}`}
+            title={`照片推荐色 ${recommended}`}
+          >
+            {value === recommended && <Check size={13} />}
+          </button>
+        )}
         {options.map((item) => (
           <button
             key={item.color}
@@ -139,6 +156,7 @@ export default function Me() {
   const [bio, setBio] = useState(state.profile.bio);
   const [color, setColor] = useState(state.profile.color);
   const [bgError, setBgError] = useState('');
+  const [palette, setPalette] = useState<PhotoPalette | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const latest = latestQuotientRecords(state.records);
   const covered = quotientCoverage(state.records);
@@ -161,21 +179,57 @@ export default function Me() {
   const setSetting = <K extends keyof Settings>(key: K, value: Settings[K]) => updateSettings({ [key]: value } as Partial<Settings>);
   const setColorField = (field: ColorFieldKey, value: string) => updateSettings({ [field]: value });
 
+  // 照片换过之后重新算一次推荐色，供「照片推荐色」色块和一键重新推荐使用
+  useEffect(() => {
+    let cancelled = false;
+    if (!s.background) {
+      setPalette(null);
+      return;
+    }
+    recommendFromDataUrl(s.background)
+      .then((p) => { if (!cancelled) setPalette(p); })
+      .catch(() => { if (!cancelled) setPalette(null); });
+    return () => { cancelled = true; };
+  }, [s.background]);
+
+  const applyPalette = (p: PhotoPalette) => {
+    setPalette(p);
+    updateSettings({
+      bgTone: p.tone,
+      bgOpacity: p.bgOpacity,
+      ink: p.ink,
+      frame: p.frame,
+      accent: p.accent,
+    });
+  };
+
   const pickBackground = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files && e.target.files[0];
     e.target.value = '';
     if (!file) return;
     try {
-      const { dataUrl, tone } = await prepareBackground(file);
-      updateSettings({ background: dataUrl, bgTone: tone });
+      const { dataUrl, palette: suggested } = await prepareBackground(file);
+      updateSettings({ background: dataUrl });
+      applyPalette(suggested);
       setBgError('');
     } catch (err) {
       setBgError(err instanceof Error ? err.message : '更换背景失败，请换一张图片');
     }
   };
 
+  const reapplyPalette = async () => {
+    if (!s.background) return;
+    try {
+      applyPalette(await recommendFromDataUrl(s.background));
+      setBgError('');
+    } catch {
+      setBgError('照片主色读取失败');
+    }
+  };
+
   const resetAppearance = () => {
     updateSettings({ background: '', bgTone: 'light', bgOpacity: 100, ink: '', frame: '', accent: '' });
+    setPalette(null);
     setBgError('');
   };
 
@@ -310,6 +364,21 @@ export default function Me() {
                     <input ref={fileRef} type="file" accept="image/*" hidden onChange={pickBackground} aria-label="上传自定义背景图片" />
                   </div>
                   {bgError && <span className="custom-field-hint">{bgError}</span>}
+                  {palette && (
+                    <div className="photo-palette-bar">
+                      <span className="photo-palette-label">
+                        <Sparkles size={13} /> 照片主色 {palette.dominant} · 已自动推荐字色 / 框色 / 标签色 / 透明度，可自行修改
+                      </span>
+                      <div className="photo-palette-chips" aria-label="照片推荐配色">
+                        <i style={{ background: palette.ink }} title={`推荐字体色 ${palette.ink}`} />
+                        <i style={{ background: palette.frame }} title={`推荐框线色 ${palette.frame}`} />
+                        <i style={{ background: palette.accent }} title={`推荐标签色 ${palette.accent}`} />
+                        <button type="button" className="photo-palette-reset" onClick={reapplyPalette}>
+                          <RotateCcw size={12} /> 按照片重新推荐
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 <div className="custom-field">
@@ -330,9 +399,9 @@ export default function Me() {
                   <span className="custom-field-hint">100% 为原图，调低可让照片变淡、文字更清楚</span>
                 </div>
 
-                <ColorField label="自定义字体颜色" field="ink" value={s.ink} options={INK_PRESETS} onChange={setColorField} />
-                <ColorField label="框线颜色" field="frame" value={s.frame} options={FRAME_PRESETS} onChange={setColorField} hint="卡片边框、分割线与控件外框会一起换色" />
-                <ColorField label="标签与强调色" field="accent" value={s.accent} options={ACCENT_PRESETS} onChange={setColorField} />
+                <ColorField label="自定义字体颜色" field="ink" value={s.ink} options={INK_PRESETS} onChange={setColorField} recommended={palette?.ink} />
+                <ColorField label="框线颜色" field="frame" value={s.frame} options={FRAME_PRESETS} onChange={setColorField} hint="卡片边框、分割线与控件外框会一起换色" recommended={palette?.frame} />
+                <ColorField label="标签与强调色" field="accent" value={s.accent} options={ACCENT_PRESETS} onChange={setColorField} recommended={palette?.accent} />
               </div>
 
               <aside className="appearance-preview" aria-label="外观实时预览">
@@ -358,7 +427,7 @@ export default function Me() {
 
             <div className="appearance-notice">
               <Info size={14} />
-              <span>手账便签固定原配色；自定义背景、字体色与标签色在自定义模式下生效。深色模式会优先隐藏自定义背景，保证阅读对比度。</span>
+              <span>上传照片会自动提取主色，推荐匹配的字色、框色、标签色与背景透明度；这些都只是推荐，你随时可以手动改回。手账便签固定原配色，深色模式会优先隐藏自定义背景。</span>
             </div>
           </div>
         )}

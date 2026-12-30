@@ -119,7 +119,6 @@ function DailyCard() {
 
   return (
     <section className={`daily-card paper-card ${answer ? 'is-answered' : ''}`}>
-      <div className="tape" aria-hidden="true" />
       <header className="daily-head">
         <div>
           <p className="section-kicker"><span className="kicker-dot is-terracotta" /> 每日一题</p>

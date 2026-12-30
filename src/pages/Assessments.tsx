@@ -55,8 +55,8 @@ function AssessCard({
     <Link to={`/assess/${kind}/${id}`} className="assess-card">
       <div className="assess-card-head">
         <span className="assess-emoji"><AssessmentGlyph id={id} kind={kind} size={27} /></span>
-        <span className="assess-code">{code}</span>
       </div>
+      <span className="assess-code">{code}</span>
       <div className="assess-card-copy">
         <h3>{name}</h3>
         <p>{tagline}</p>

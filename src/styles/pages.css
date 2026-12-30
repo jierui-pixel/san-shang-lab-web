@@ -90,7 +90,6 @@
   overflow: visible;
   background: linear-gradient(152deg, color-mix(in srgb, var(--butter) 10%, var(--card)) 0%, var(--card) 56%, color-mix(in srgb, var(--brand-soft) 55%, var(--card)) 100%);
 }
-.tape { position: absolute; top: -10px; left: 50%; width: 94px; height: 23px; transform: translateX(-50%) rotate(-2deg); background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--butter) 62%, transparent) 0 6px, color-mix(in srgb, var(--butter) 43%, transparent) 6px 12px); opacity: 0.82; clip-path: polygon(2% 4%, 98% 0, 100% 94%, 0 100%); }
 .daily-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
 .daily-head h2 { font-size: 1.28rem; }
 .daily-badge { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--line); border-radius: 999px; padding: 5px 8px; color: var(--ink-3); background: color-mix(in srgb, var(--card) 72%, transparent); font-size: 0.67rem; white-space: nowrap; }
@@ -210,7 +209,24 @@
 .assess-card-head { position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
 .assess-emoji { width: 42px; height: 42px; border-radius: 14px; color: color-mix(in srgb, var(--sec) 66%, var(--ink)); background: color-mix(in srgb, var(--sec) 11%, var(--card)); display: grid; place-items: center; padding: 7px; }
 .assess-emoji img { width: 27px; height: 27px; object-fit: contain; }
-.assess-code { padding: 2px 6px; border-radius: 6px; color: color-mix(in srgb, var(--sec) 56%, var(--ink)); background: color-mix(in srgb, var(--sec) 7%, transparent); font-family: var(--font-serif); font-size: 0.68rem; font-weight: 700; letter-spacing: 0.05em; }
+/* 字母固定居中于右上角 1/4 圆的可见区域内（圆心 right-18/top+18，半径 43，可见形心约 right-27/top+27） */
+.assess-code {
+  position: absolute;
+  z-index: 2;
+  top: 27px;
+  right: 30px;
+  transform: translate(50%, -50%);
+  padding: 2px 6px;
+  border-radius: 6px;
+  color: color-mix(in srgb, var(--sec) 56%, var(--ink));
+  background: color-mix(in srgb, var(--sec) 7%, transparent);
+  font-family: var(--font-serif);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  pointer-events: none;
+}
 .assess-card-copy { position: relative; z-index: 1; }
 .assess-card-copy h3 { margin: 0 0 3px; font-family: var(--font-serif); font-size: 1.07rem; line-height: 1.45; font-weight: 700; }
 .assess-card-copy p { margin: 0; color: var(--ink-3); font-size: 0.75rem; line-height: 1.55; }

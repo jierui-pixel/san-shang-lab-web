@@ -140,11 +140,106 @@ export function normalizeSettings(raw: Partial<Settings> | undefined): Settings 
   };
 }
 
+export interface PhotoPalette {
+  /** 照片主色 */
+  dominant: string;
+  /** 主色相（无明显彩色时为 null） */
+  hue: number | null;
+  sat: number;
+  tone: 'light' | 'dark';
+  /** 按照片自动推荐的字体色 / 框线色 / 标签色 / 背景透明度 */
+  ink: string;
+  frame: string;
+  accent: string;
+  bgOpacity: number;
+}
+
+const clamp = (n: number, min: number, max: number) => Math.min(Math.max(n, min), max);
+
 /**
- * 上传背景图：压缩到 1600px 内并采样明暗，避免 localStorage 超出配额。
- * 与小程序 analyzeTone 一致：平均亮度 < 0.52 判为暗底（自动配浅色字）。
+ * 采样照片主色并给出一整套推荐色（仅推荐，用户随时可手动改）：
+ * 平均亮度判明暗；按饱和度加权的色相环均值取主色相（与小程序 analyzeTone 一致），
+ * 再由色相派生高对比字色、柔和框线色、协调标签色，必要时降低背景透明度保证可读。
  */
-export function prepareBackground(file: File): Promise<{ dataUrl: string; tone: 'light' | 'dark' }> {
+export function recommendFromImage(img: HTMLImageElement): PhotoPalette {
+  const SIZE = 24;
+  const sample = document.createElement('canvas');
+  sample.width = SIZE;
+  sample.height = SIZE;
+  const ctx = sample.getContext('2d');
+  let sum = 0;
+  let n = 0;
+  let sx = 0;
+  let sy = 0;
+  let satSum = 0;
+  let weightSum = 0;
+  if (ctx) {
+    ctx.drawImage(img, 0, 0, SIZE, SIZE);
+    const data = ctx.getImageData(0, 0, SIZE, SIZE).data;
+    for (let i = 0; i < data.length; i += 4) {
+      const r = data[i] / 255;
+      const g = data[i + 1] / 255;
+      const b = data[i + 2] / 255;
+      sum += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+      n += 1;
+      const max = Math.max(r, g, b);
+      const min = Math.min(r, g, b);
+      const d = max - min;
+      const sat = max ? d / max : 0;
+      const w = sat * max;
+      if (w > 0.02 && d > 0) {
+        let h = 0;
+        if (max === r) h = 60 * (((g - b) / d) % 6);
+        else if (max === g) h = 60 * ((b - r) / d + 2);
+        else h = 60 * ((r - g) / d + 4);
+        if (h < 0) h += 360;
+        const rad = (h * Math.PI) / 180;
+        sx += Math.cos(rad) * w;
+        sy += Math.sin(rad) * w;
+        satSum += sat * w;
+        weightSum += w;
+      }
+    }
+  }
+  const avgLum = n ? sum / n / 255 : 1;
+  const tone: 'light' | 'dark' = avgLum < 0.52 ? 'dark' : 'light';
+  const hue = weightSum > 0.02 ? Math.round(((Math.atan2(sy, sx) * 180) / Math.PI + 360) % 360) : null;
+  const sat = weightSum > 0.02 ? clamp(satSum / weightSum, 0.12, 0.85) : 0;
+
+  const dominant = hue === null
+    ? (tone === 'dark' ? '#C9B596' : '#8A6D4B')
+    : hsvToHex(hue, clamp(sat, 0.35, 0.72), tone === 'dark' ? 0.84 : 0.66);
+  const ink = hue === null
+    ? (tone === 'dark' ? '#F2F4F2' : '#1B2420')
+    : hsvToHex(hue, clamp(sat * 0.42, 0.10, 0.36), tone === 'dark' ? 0.95 : 0.22);
+  const frame = hue === null
+    ? (tone === 'dark' ? '#62788A' : '#C9D6CF')
+    : hsvToHex(hue, clamp(sat * 0.55, 0.18, 0.42), tone === 'dark' ? 0.56 : 0.72);
+  const accent = hue === null
+    ? (tone === 'dark' ? '#8FD8B6' : '#2F9E6B')
+    : hsvToHex(hue, clamp(sat * 0.95, 0.42, 0.70), tone === 'dark' ? 0.88 : 0.62);
+
+  // 字色与照片平均亮度太接近时把照片压淡，保证文字始终可读
+  const gap = Math.abs(luminance(ink) - avgLum);
+  const bgOpacity = gap < 0.42 ? 80 : 100;
+
+  return { dominant, hue, sat, tone, ink, frame, accent, bgOpacity };
+}
+
+/** 从已保存的背景 data URL 重新提取主色（用于「按照片重新推荐」） */
+export function recommendFromDataUrl(src: string): Promise<PhotoPalette> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onerror = () => reject(new Error('背景图片读取失败'));
+    img.onload = () => resolve(recommendFromImage(img));
+    img.src = src;
+  });
+}
+
+/**
+ * 上传背景图：压缩到 1600px 内，并采样主色给出整套推荐色。
+ */
+export function prepareBackground(file: File): Promise<{ dataUrl: string; tone: 'light' | 'dark'; palette: PhotoPalette }> {
   return new Promise((resolve, reject) => {
     if (!file.type.startsWith('image/')) {
       reject(new Error('请选择图片文件'));
@@ -157,23 +252,7 @@ export function prepareBackground(file: File): Promise<{ dataUrl: string; tone: 
       const img = new Image();
       img.onerror = () => reject(new Error('图片解析失败'));
       img.onload = () => {
-        const SIZE = 24;
-        const sample = document.createElement('canvas');
-        sample.width = SIZE;
-        sample.height = SIZE;
-        const sctx = sample.getContext('2d');
-        let tone: 'light' | 'dark' = 'light';
-        if (sctx) {
-          sctx.drawImage(img, 0, 0, SIZE, SIZE);
-          const data = sctx.getImageData(0, 0, SIZE, SIZE).data;
-          let sum = 0;
-          let n = 0;
-          for (let i = 0; i < data.length; i += 4) {
-            sum += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-            n += 1;
-          }
-          if (n && sum / n / 255 < 0.52) tone = 'dark';
-        }
+        const palette = recommendFromImage(img);
         const MAX = 1600;
         const scale = Math.min(1, MAX / Math.max(img.width, img.height));
         const canvas = document.createElement('canvas');
@@ -186,7 +265,7 @@ export function prepareBackground(file: File): Promise<{ dataUrl: string; tone: 
         }
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
         const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
-        resolve({ dataUrl, tone });
+        resolve({ dataUrl, tone: palette.tone, palette });
       };
       img.src = src;
     };
@@ -217,7 +296,7 @@ export function applyAppearance(root: HTMLElement, settings: Settings, dark: boo
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) {
     const color = dark
-      ? (custom ? '#0C1512' : '#1C1815')
+      ? (custom ? '#0C1512' : '#101924')
       : (custom ? '#F2FBF6' : '#FBF6EE');
     meta.setAttribute('content', color);
   }
