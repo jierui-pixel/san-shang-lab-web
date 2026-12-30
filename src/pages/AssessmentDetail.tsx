@@ -242,7 +242,6 @@ export default function AssessmentDetail() {
               </button>
               <p className="ai-new-note">智能新题模式测评结果更加准确</p>
               {aiCount > 24 && <p className="ai-new-note">当前档位超过 24 题，切到精简档可用智能新题。</p>}
-              {!isModelReady(modelConfig) && <p className="ai-new-note">还没配置模型？<Link to="/model">去配置</Link></p>}
               {aiError && <p className="ai-new-note is-error"><AlertCircle size={14} /> {aiError}</p>}
             </div>
           </section>

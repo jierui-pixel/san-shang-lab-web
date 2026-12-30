@@ -26,22 +26,14 @@ export default function Training() {
         description="把「如果是我」写下来，得到逐条反馈。"
       />
 
-      <div className="training-overview">
-        <div className="overview-leaf"><Footprints size={23} /></div>
-        <div>
-          <strong>每一次练习，都是一次预演</strong>
-          <span>共 {TRAINING_ITEMS.length * 8} 个真实场景</span>
-        </div>
-      </div>
-
-      {TRAINING_SECTIONS.map((section) => {
+      {TRAINING_SECTIONS.map((section, sectionIndex) => {
         const theme = SECTION_MAP[section.key as SectionKey];
         const items = TRAINING_ITEMS.filter((t) => t.section === section.key);
         return (
           <section className="train-section" key={section.key} style={{ '--sec': theme.color, '--sec-soft': theme.soft } as CSSProperties}>
             <header className="assess-section-head">
               <div className="assess-section-title">
-                <span className="train-section-number">{String(items.length).padStart(2, '0')}</span>
+                <span className="train-section-number">{String(sectionIndex + 1).padStart(2, '0')}</span>
                 <div><h2>{section.key === 'quotient' ? '商值成长' : section.name.replace('训练', '')}</h2><p>{section.en}</p></div>
               </div>
               <span className="section-count">{items.length} 项</span>

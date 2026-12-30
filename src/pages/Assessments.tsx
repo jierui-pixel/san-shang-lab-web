@@ -213,9 +213,6 @@ export default function Assessments() {
                     />
                   ))}
             </div>
-            {section.key === 'social' && (
-              <p className="section-note">自评式压力感受，不作为心理诊断或筛查。</p>
-            )}
           </section>
         );
       })}
