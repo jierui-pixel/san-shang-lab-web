@@ -21,19 +21,52 @@
 .record-square-group-head strong { color: color-mix(in srgb, var(--sec) 56%, var(--ink)); font-family: var(--font-serif); font-size: 0.92rem; white-space: nowrap; }
 .record-square-group-head span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-3); font-size: 0.68rem; }
 .record-square-group-head em { flex-shrink: 0; margin-left: auto; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--sec) 9%, var(--card)); color: var(--ink-3); font-size: 0.64rem; font-style: normal; white-space: nowrap; }
-.record-square-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 12px; }
-.record-square.assess-card { aspect-ratio: 1 / 1; min-height: 0; gap: 6px; padding: 13px 13px 11px; border-radius: 16px; }
-.record-square .assess-emoji { width: 34px; height: 34px; border-radius: 11px; padding: 6px; }
-.record-square .assess-code { top: 22px; right: 24px; font-size: 0.58rem; }
-.record-square .assess-card-copy h3 { display: -webkit-box; margin: 0 0 1px; overflow: hidden; font-size: 0.9rem; line-height: 1.35; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.record-square .assess-card-copy p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.66rem; }
-.record-square .assess-card-foot { font-size: 0.62rem; }
-.record-square .assess-done { max-width: 100%; padding: 3px 7px; font-size: 0.62rem; }
-.record-square-untested { padding: 3px 8px; border: 1px dashed var(--ink-3); border-radius: 999px; color: var(--ink-3); font-size: 0.62rem; letter-spacing: 0.04em; white-space: nowrap; }
-.record-square.is-untested { border-style: dashed; box-shadow: none; }
-.record-square.is-untested .assess-emoji { opacity: 0.6; }
+.record-square-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+/* 清爽方格：去掉便签底色轮换、纸胶带与右上角 1/4 圆，只留细线、留白和一块小小的色 */
+.record-square.assess-card {
+  min-height: 122px; gap: 0; padding: 14px 14px 12px;
+  border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+  border-radius: 14px;
+  background: var(--card);
+  background-image: none;
+  box-shadow: none;
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+html[data-style="journal"] .record-square.assess-card {
+  border: 1px solid color-mix(in srgb, var(--ink) 13%, transparent);
+  border-radius: 14px;
+  box-shadow: none;
+}
+html[data-style="journal"] .record-square.assess-card::before { content: none; }
+html[data-style="journal"] .record-square.assess-card:nth-child(n) { background-color: var(--card); }
+.record-square.assess-card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--sec) 40%, var(--line)); box-shadow: 0 10px 22px color-mix(in srgb, var(--ink) 10%, transparent); }
+html[data-style="journal"] .record-square.assess-card:hover { box-shadow: 0 10px 22px color-mix(in srgb, var(--ink) 10%, transparent); }
+.record-square.is-tested, html[data-style="journal"] .record-square.is-tested { background-color: color-mix(in srgb, var(--sec) 6%, var(--card)); }
+
+.record-square .assess-emoji { width: 30px; height: 30px; border-radius: 9px; padding: 5px; background: color-mix(in srgb, var(--sec) 9%, var(--card)); color: color-mix(in srgb, var(--sec) 62%, var(--ink)); }
+.record-square .assess-emoji img { width: 20px; height: 20px; }
+.record-square .assess-code {
+  top: 18px; right: 15px; transform: none;
+  padding: 0; border-radius: 0; background: none;
+  color: var(--ink-3);
+  font-family: var(--font-sans); font-size: 0.55rem; font-weight: 700;
+  letter-spacing: 0.13em; text-transform: uppercase;
+}
+.record-square .assess-card-head { margin-bottom: 10px; }
+.record-square .assess-card-copy { margin-top: 0; }
+.record-square .assess-card-copy h3 { display: -webkit-box; margin: 0; overflow: hidden; font-size: 0.88rem; line-height: 1.38; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.record-square .assess-card-copy p { margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-3); font-size: 0.63rem; }
+.record-square .assess-card-foot { gap: 4px; margin-top: 10px; }
+.record-square .assess-done {
+  max-width: 100%; padding: 0; border-radius: 0; background: none;
+  color: color-mix(in srgb, var(--sec) 68%, var(--ink));
+  font-family: var(--font-serif); font-size: 0.9rem; font-weight: 700; letter-spacing: -0.01em;
+}
+.record-square .assess-done svg { width: 11px; height: 11px; opacity: 0.7; }
+.record-square-untested { padding: 0; border: 0; border-radius: 0; color: var(--ink-3); font-size: 0.63rem; letter-spacing: 0.04em; white-space: nowrap; }
+.record-square.is-untested { border-style: solid; box-shadow: none; }
+.record-square.is-untested .assess-emoji { opacity: 0.72; }
 .record-square.is-untested .assess-card-copy h3 { color: var(--ink-2); }
-.record-square.is-untested:hover { box-shadow: var(--shadow-soft); }
 
 .record-trend-card .record-portrait-head { align-items: center; margin-bottom: 8px; }
 .record-trend-card .training-chart-block { padding-top: 6px; }
