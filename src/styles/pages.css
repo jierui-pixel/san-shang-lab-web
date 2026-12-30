@@ -125,7 +125,9 @@
 .chart-mode-toggle button.is-active { background: var(--accent-solid); color: var(--accent-fg); font-weight: 600; }
 .training-chart-canvas { position: relative; }
 .training-chart-empty { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 0 22px; text-align: center; color: var(--ink-3); font-size: 0.72rem; line-height: 1.6; pointer-events: none; }
-.combo-chart { display: block; width: 100%; height: auto; }
+.combo-chart-wrap { width: 100%; min-width: 0; }
+.combo-chart { display: block; width: 100%; }
+.chart-bar-label { fill: color-mix(in srgb, var(--brand) 52%, var(--ink)); font-family: var(--font-sans); font-size: 10px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .training-chart-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding-top: 8px; border-top: 1px dashed var(--line); color: var(--ink-3); font-size: 0.68rem; }
 .training-chart-foot > span { display: inline-flex; align-items: center; gap: 5px; }
 .training-chart-stat { margin-left: auto; }
@@ -165,17 +167,17 @@
 .recent-empty p { margin: 0; }
 .empty-illustration { width: 68px; height: 68px; border-radius: 22px; display: grid; place-items: center; background: var(--brand-soft); color: var(--brand); }
 
-.quick-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; }
-.quick-card { display: flex; align-items: center; gap: 11px; min-width: 0; padding: 14px 14px; border-radius: 18px; border: 1px solid var(--line); background: var(--quick-bg); transition: transform 0.18s ease, box-shadow 0.18s ease; }
+.quick-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 22px; }
+.quick-card { display: flex; align-items: center; gap: 13px; min-width: 0; min-height: 68px; padding: 15px 20px; border-radius: 20px; border: 1px solid var(--line); background: var(--quick-bg); transition: transform 0.18s ease, box-shadow 0.18s ease; }
 .quick-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-soft); }
 .quick-card.tone-sage { --quick-bg: color-mix(in srgb, var(--brand) 11%, var(--card)); --quick-color: var(--brand-deep); }
 .quick-card.tone-butter { --quick-bg: color-mix(in srgb, var(--butter) 18%, var(--card)); --quick-color: color-mix(in srgb, var(--butter) 44%, var(--ink)); }
 .quick-card.tone-sky { --quick-bg: color-mix(in srgb, var(--sky) 16%, var(--card)); --quick-color: color-mix(in srgb, var(--sky) 60%, var(--ink)); }
 .quick-card.tone-rose { --quick-bg: color-mix(in srgb, var(--rose) 18%, var(--card)); --quick-color: color-mix(in srgb, var(--rose) 58%, var(--ink)); }
-.quick-icon { width: 37px; height: 37px; flex-shrink: 0; display: grid; place-items: center; border-radius: 12px; color: var(--quick-color); background: color-mix(in srgb, var(--quick-color) 8%, var(--card)); }
-.quick-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.35; }
-.quick-copy strong { font-size: 0.84rem; font-weight: 600; }
-.quick-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); font-size: 0.65rem; margin-top: 2px; }
+.quick-icon { width: 40px; height: 40px; flex-shrink: 0; display: grid; place-items: center; border-radius: 13px; color: var(--quick-color); background: color-mix(in srgb, var(--quick-color) 8%, var(--card)); }
+.quick-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.4; }
+.quick-copy strong { font-size: 0.94rem; font-weight: 600; }
+.quick-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); font-size: 0.73rem; margin-top: 2px; }
 .quick-arrow { flex-shrink: 0; color: var(--ink-3); }
 
 /* ═════════════════════════════

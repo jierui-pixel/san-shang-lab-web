@@ -252,11 +252,9 @@ export default function Me() {
           </div>
         </div>
         <div className="profile-stats">
-          <div><strong>{state.records.length}</strong><span>次测评</span></div>
-          <i />
-          <div><strong>{covered}<small>/10</small></strong><span>商值覆盖</span></div>
-          <i />
-          <div><strong>{streak}</strong><span>连续练习</span></div>
+          <div className="profile-stat"><strong>{state.records.length}</strong><span>次测评</span></div>
+          <div className="profile-stat"><strong>{covered}<small>/10</small></strong><span>商值覆盖</span></div>
+          <div className="profile-stat"><strong>{streak}</strong><span>连续练习</span></div>
         </div>
         <span className="profile-leaf leaf-one" aria-hidden="true"><Leaf size={65} strokeWidth={0.9} /></span>
         <span className="profile-leaf leaf-two" aria-hidden="true"><Leaf size={42} strokeWidth={0.9} /></span>
