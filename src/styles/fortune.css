@@ -1,17 +1,11 @@
 /* ═════════════════════════════
    Fortune & divination directory
    ═════════════════════════════ */
-.fortune-teaser { padding: 17px 18px 16px; border: 1px solid var(--line); border-radius: 24px; background: linear-gradient(120deg, color-mix(in srgb, var(--sec) 8%, var(--card)), var(--card) 66%); display: flex; flex-direction: column; gap: 13px; }
-.fortune-teaser-groups { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.fortune-teaser-group { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 9px 11px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); transition: transform 0.18s ease, border-color 0.18s ease; }
-.fortune-teaser-group:hover { transform: translateY(-2px); border-color: var(--sec-ring); }
-.fortune-teaser-group > span:nth-child(2) { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.35; }
-.fortune-teaser-group strong { font-size: 0.79rem; font-weight: 600; }
-.fortune-teaser-group small { color: var(--ink-3); font-size: 0.62rem; }
-.fortune-teaser-group > svg { flex-shrink: 0; color: var(--ink-3); }
-.fortune-teaser-icon { width: 33px; height: 33px; flex-shrink: 0; display: grid; place-items: center; border-radius: 11px; color: color-mix(in srgb, var(--sec) 58%, var(--ink)); background: color-mix(in srgb, var(--sec) 10%, var(--card)); }
-.fortune-teaser-enter { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 11px 18px; border-radius: 14px; color: #fffdf7; background: linear-gradient(100deg, #6f4a21, #916027); box-shadow: 0 9px 20px rgba(104, 70, 29, 0.2); font-size: 0.82rem; font-weight: 600; transition: filter 0.18s ease; }
-.fortune-teaser-enter:hover { filter: brightness(1.09); }
+.fortune-teaser-foot { display: flex; justify-content: center; margin-top: 15px; }
+.fortune-teaser-enter { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 20px; border: 1.5px dashed color-mix(in srgb, var(--sec) 38%, var(--line)); border-radius: 999px; color: color-mix(in srgb, var(--sec) 64%, var(--ink)); background: color-mix(in srgb, var(--sec) 7%, var(--card)); font-size: 0.8rem; font-weight: 600; transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease; }
+.fortune-teaser-enter:hover { transform: translateY(-2px); background: color-mix(in srgb, var(--sec) 12%, var(--card)); border-color: color-mix(in srgb, var(--sec) 52%, var(--line)); }
+html[data-theme="dark"] .fortune-teaser-enter { color: color-mix(in srgb, var(--sec) 30%, var(--ink)); background: color-mix(in srgb, var(--sec) 9%, var(--card)); border-color: color-mix(in srgb, var(--sec) 40%, var(--line)); }
+html[data-theme="dark"] .fortune-teaser-enter:hover { background: color-mix(in srgb, var(--sec) 15%, var(--card)); }
 
 .fortune-directory { display: flex; flex-direction: column; gap: 10px; }
 .fortune-group { border: 1px solid var(--line); border-radius: 18px; background: var(--card); box-shadow: var(--shadow-card); overflow: hidden; }

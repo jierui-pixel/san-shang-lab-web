@@ -66,6 +66,8 @@
   .dash-hero-grid { gap: 18px; }
   .orbit-wrap { height: 370px; max-width: 590px; }
   .training-recommend-card { min-height: 355px; }
+  .record-visual-grid { grid-template-columns: 1fr; }
+  .training-forecast-card, .other-portrait-card { grid-column: auto; }
   .detail-action-wrap, .builder-summary-wrap { position: static; }
   .detail-action-card { display: flex; flex-direction: column; }
   .detail-action-card .tier-toggle { max-width: 330px; }
@@ -104,6 +106,12 @@
   .dash-heading h1 { font-size: 2.02rem; }
   .dash-cta { min-height: 38px; padding: 9px 13px; font-size: 0.8rem; }
   .assess-grid, .train-grid, .scene-grid, .type-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
+  .record-portrait-card { padding: 17px 16px 15px; }
+  .record-portrait-head { flex-wrap: wrap; }
+  .forecast-badges { justify-content: flex-start; }
+  .forecast-note { width: 100%; margin-left: 0; }
+  .other-portrait-grid { grid-template-columns: 1fr; }
+  .mbti-portrait-img { width: 76px; height: 102px; }
   .assess-card { min-height: 173px; padding: 14px 13px 11px; border-radius: 18px; }
   .assess-card-copy h3 { font-size: 1rem; }
   .assess-card-copy p { font-size: 0.7rem; }

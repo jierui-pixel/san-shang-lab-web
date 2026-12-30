@@ -28,7 +28,9 @@
 }
 .atlas-head { position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; }
 .atlas-head h2 { font-size: 1.32rem; }
-.orbit-wrap { position: relative; width: 100%; max-width: 630px; height: 386px; margin: 2px auto 0; }
+.orbit-wrap { position: relative; width: 100%; max-width: 630px; height: 386px; margin: 2px auto 0; cursor: grab; user-select: none; touch-action: pan-y; }
+.orbit-bubble, .orbit-center { cursor: pointer; }
+.orbit-wrap.is-dragging, .orbit-wrap.is-dragging .orbit-bubble, .orbit-wrap.is-dragging .orbit-center { cursor: grabbing; }
 .orbit-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .orbit-lines ellipse { fill: none; stroke: var(--orbit-line); stroke-width: 1px; vector-effect: non-scaling-stroke; }
 .orbit-lines .orbit-inner { stroke-dasharray: 2 6; opacity: 0.52; }
@@ -116,7 +118,13 @@
 .training-chart-block { margin-top: auto; padding-top: 16px; }
 .training-chart-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; margin-bottom: 6px; }
 .training-chart-head h3 { font-size: 0.98rem; }
-.training-duration { display: inline-flex; align-items: center; gap: 4px; color: var(--ink-3); font-size: 0.7rem; white-space: nowrap; }
+.training-duration { display: inline-flex; align-items: center; gap: 3px; margin-left: 7px; color: var(--ink-3); font-family: var(--font-sans); font-size: 0.66rem; font-weight: 500; white-space: nowrap; vertical-align: middle; }
+.chart-mode-toggle { display: inline-flex; flex-shrink: 0; padding: 2px; border: 1px solid var(--line-strong); border-radius: 999px; background: color-mix(in srgb, var(--card) 80%, transparent); }
+.chart-mode-toggle button { padding: 3px 8px; border: 0; border-radius: 999px; background: transparent; color: var(--ink-3); font-family: inherit; font-size: 0.66rem; line-height: 1.35; cursor: pointer; transition: background 0.16s ease, color 0.16s ease; }
+.chart-mode-toggle button:hover:not(.is-active) { color: var(--brand-deep); }
+.chart-mode-toggle button.is-active { background: var(--accent-solid); color: var(--accent-fg); font-weight: 600; }
+.training-chart-canvas { position: relative; }
+.training-chart-empty { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 0 22px; text-align: center; color: var(--ink-3); font-size: 0.72rem; line-height: 1.6; pointer-events: none; }
 .combo-chart { display: block; width: 100%; height: auto; }
 .training-chart-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding-top: 8px; border-top: 1px dashed var(--line); color: var(--ink-3); font-size: 0.68rem; }
 .training-chart-foot > span { display: inline-flex; align-items: center; gap: 5px; }

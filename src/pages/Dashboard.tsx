@@ -52,6 +52,7 @@ function OrbitBubble({
   return (
     <Link
       ref={bubbleRef}
+      draggable={false}
       to={`/assess/quotient/${QUOTIENTS[index].key}`}
       className={`orbit-bubble ${tested ? 'is-tested' : 'is-blank'} ${tested && score >= 80 ? 'is-high' : ''}`}
       style={{ left: `${left}%`, top: `${top}%`, animationDelay: `${index * 0.22}s` }}
@@ -74,58 +75,94 @@ function OrbitMap() {
     const wrap = wrapRef.current;
     if (!wrap || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     let raf = 0;
+    let pressed = false;
+    let dragging = false;
+    let suppressClick = false;
+    let downX = 0;
+    let downY = 0;
     let lastAngle: number | null = null;
-    const target = { rot: 0, active: false, px: 0, py: 0 };
-    const current = { rot: 0, pull: 0 };
+    const targetRot = { value: 0 };
+    const currentRot = { value: 0 };
 
-    const onMove = (e: PointerEvent) => {
-      if (e.pointerType && e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
+    const angleAt = (clientX: number, clientY: number) => {
       const rect = wrap.getBoundingClientRect();
-      const dx = e.clientX - (rect.left + rect.width / 2);
-      const dy = e.clientY - (rect.top + rect.height / 2);
-      const angle = Math.atan2(dy, dx);
+      return Math.atan2(clientY - (rect.top + rect.height / 2), clientX - (rect.left + rect.width / 2));
+    };
+
+    const onPointerDown = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      pressed = true;
+      dragging = false;
+      suppressClick = false;
+      downX = e.clientX;
+      downY = e.clientY;
+      lastAngle = angleAt(e.clientX, e.clientY);
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (!pressed) return;
+      if (!dragging) {
+        if (Math.hypot(e.clientX - downX, e.clientY - downY) < 6) return;
+        dragging = true;
+        wrap.classList.add('is-dragging');
+        try { wrap.setPointerCapture(e.pointerId); } catch { /* 忽略捕获失败 */ }
+        lastAngle = angleAt(e.clientX, e.clientY);
+        return;
+      }
+      const angle = angleAt(e.clientX, e.clientY);
       if (lastAngle !== null) {
         let delta = angle - lastAngle;
         while (delta > Math.PI) delta -= Math.PI * 2;
         while (delta < -Math.PI) delta += Math.PI * 2;
-        target.rot += delta * 0.6;
+        // 按住拖动时以更慢的阻尼跟随，避免转太快和难点击
+        targetRot.value += delta * 0.42;
       }
       lastAngle = angle;
-      target.active = true;
-      target.px = dx / (rect.width / 2 || 1);
-      target.py = dy / (rect.height / 2 || 1);
+      e.preventDefault();
     };
-    const onLeave = () => {
+
+    const onPointerUp = () => {
+      if (!pressed) return;
+      if (dragging) {
+        suppressClick = true;
+        dragging = false;
+        wrap.classList.remove('is-dragging');
+      }
+      pressed = false;
       lastAngle = null;
-      target.active = false;
+    };
+
+    const onClickCapture = (e: MouseEvent) => {
+      if (!suppressClick) return;
+      suppressClick = false;
+      e.preventDefault();
+      e.stopPropagation();
     };
 
     const tick = () => {
-      current.rot += (target.rot - current.rot) * 0.09;
-      current.pull += ((target.active ? 1 : 0) - current.pull) * 0.08;
+      currentRot.value += (targetRot.value - currentRot.value) * 0.11;
       const total = QUOTIENTS.length;
-      const pointerAngle = Math.atan2(target.py, target.px);
       bubbleRefs.current.forEach((el, i) => {
         if (!el) return;
-        const angle = -Math.PI / 2 + (i * Math.PI * 2) / total + current.rot;
-        let radiusScale = 1;
-        if (current.pull > 0.01 && target.active) {
-          let diff = Math.abs(angle - pointerAngle);
-          diff = Math.min(diff, Math.PI * 2 - diff);
-          radiusScale = 1 + Math.max(0, 1 - diff / 0.9) * 0.055 * current.pull;
-        }
-        el.style.left = `${(50 + Math.cos(angle) * 41 * radiusScale).toFixed(3)}%`;
-        el.style.top = `${(50 + Math.sin(angle) * 35.5 * radiusScale).toFixed(3)}%`;
+        const angle = -Math.PI / 2 + (i * Math.PI * 2) / total + currentRot.value;
+        el.style.left = `${(50 + Math.cos(angle) * 41).toFixed(3)}%`;
+        el.style.top = `${(50 + Math.sin(angle) * 35.5).toFixed(3)}%`;
       });
       raf = requestAnimationFrame(tick);
     };
 
-    wrap.addEventListener('pointermove', onMove);
-    wrap.addEventListener('pointerleave', onLeave);
+    wrap.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
+    wrap.addEventListener('click', onClickCapture, true);
     raf = requestAnimationFrame(tick);
     return () => {
-      wrap.removeEventListener('pointermove', onMove);
-      wrap.removeEventListener('pointerleave', onLeave);
+      wrap.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
+      wrap.removeEventListener('click', onClickCapture, true);
       cancelAnimationFrame(raf);
     };
   }, []);
@@ -139,7 +176,7 @@ function OrbitMap() {
         </div>
         <Link to="/me" className="soft-chip">已探索 {covered}/10 <ArrowUpRight size={14} /></Link>
       </header>
-      <div className="orbit-wrap" ref={wrapRef} title="移动鼠标，十商气泡会沿轨道环绕移动；点击气泡进入对应测评">
+      <div className="orbit-wrap" ref={wrapRef} onDragStart={(e) => e.preventDefault()} title="按住鼠标左键拖动可旋转星图，点击气泡进入对应测评">
         <svg className="orbit-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           <ellipse cx="50" cy="50" rx="41" ry="35.5" />
           <ellipse cx="50" cy="50" rx="26" ry="21.5" className="orbit-inner" />
@@ -160,14 +197,14 @@ function OrbitMap() {
             />
           );
         })}
-        <Link to="/assess" className="orbit-center" aria-label="打开全部测评">
+        <Link to="/assess" draggable={false} className="orbit-center" aria-label="打开全部测评">
           <span>已探索</span>
           <strong>{covered}<small>/10</small></strong>
           <em>商值</em>
         </Link>
       </div>
       <div className="atlas-foot">
-        <span className="atlas-note"><Feather size={15} /> 移动鼠标环绕星图，点气泡看对应测评</span>
+        <span className="atlas-note"><Feather size={15} /> 按住鼠标拖动旋转，点气泡看对应测评</span>
         <Link to="/assess" className="text-link">全部测评 <ArrowRight size={15} /></Link>
       </div>
     </section>
@@ -185,6 +222,7 @@ const CHART_DAYS = 10;
 function TrainingRecommendCard() {
   const { state } = useApp();
   const [selectedKey, setSelectedKey] = useState<string>(QUOTIENTS[0].key);
+  const [chartMode, setChartMode] = useState<'date' | 'count'>('date');
   const entry = QUOTIENT_TRAINING.find((e) => e.quotient.key === selectedKey) || QUOTIENT_TRAINING[0];
   const { quotient: meta, item } = entry;
   const records = state.practice.filter((p) => p.dim === item.key);
@@ -206,7 +244,7 @@ function TrainingRecommendCard() {
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-  const points: ComboDatum[] = [];
+  const datePoints: ComboDatum[] = [];
   let cumSum = 0;
   let cumCount = 0;
   for (let i = CHART_DAYS - 1; i >= 0; i -= 1) {
@@ -216,7 +254,7 @@ function TrainingRecommendCard() {
     const agg = byDate.get(key);
     const score = agg ? Math.round(agg.scores.reduce((a, b) => a + b, 0) / agg.scores.length) : null;
     if (agg) agg.scores.forEach((s) => { cumSum += s; cumCount += 1; });
-    points.push({
+    datePoints.push({
       label: `${d.getMonth() + 1}/${d.getDate()}`,
       fullDate: key,
       score,
@@ -225,6 +263,33 @@ function TrainingRecommendCard() {
       count: agg?.scores.length || 0,
     });
   }
+
+  // 按训练次数：同一天练很多次时，每次单独一个点
+  const asc = [...records].sort((a, b) => a.ts - b.ts);
+  const runningAvg: number[] = [];
+  let runningSum = 0;
+  asc.forEach((p, i) => {
+    runningSum += p.evaluation.score;
+    runningAvg.push(Math.round(runningSum / (i + 1)));
+  });
+  const startIdx = Math.max(0, asc.length - 12);
+  const countPoints: ComboDatum[] = asc.slice(startIdx).map((p, i) => {
+    const idx = startIdx + i;
+    const d = new Date(p.ts);
+    const minutes = minutesOf(p.sceneKey);
+    const fullDate = `第 ${idx + 1} 次 · ${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    return {
+      label: String(idx + 1),
+      fullDate,
+      score: p.evaluation.score,
+      cumulative: runningAvg[idx],
+      minutes,
+      count: 1,
+      tip: `${fullDate}：得分 ${p.evaluation.score} 分，时长 ${minutes} 分钟`,
+    };
+  });
+
+  const points = chartMode === 'date' ? datePoints : countPoints;
   const totalMinutes = records.reduce((sum, p) => sum + minutesOf(p.sceneKey), 0);
   const avgScore = records.length ? Math.round(records.reduce((sum, p) => sum + p.evaluation.score, 0) / records.length) : 0;
 
@@ -236,7 +301,6 @@ function TrainingRecommendCard() {
           <h2>推荐训练做题</h2>
         </div>
         <label className="quotient-select">
-          <span className="sr-only">选择查看哪个商</span>
           <select value={meta.key} onChange={(e) => setSelectedKey(e.target.value)} aria-label="选择查看哪个商">
             {QUOTIENTS.map((q) => <option key={q.key} value={q.key}>{q.code} · {q.name}</option>)}
           </select>
@@ -264,14 +328,20 @@ function TrainingRecommendCard() {
       <div className="training-chart-block">
         <div className="training-chart-head">
           <div>
-            <p className="section-kicker">训练分数 · 按日期</p>
-            <h3>{meta.name}表现</h3>
+            <p className="section-kicker">训练分数 · {chartMode === 'date' ? '按日期' : '按次数'}</p>
+            <h3>{meta.name}表现<span className="training-duration"><Clock3 size={12} /> {totalMinutes} 分钟</span></h3>
           </div>
-          <span className="training-duration"><Clock3 size={13} /> 累计 {totalMinutes} 分钟</span>
+          <div className="chart-mode-toggle" role="group" aria-label="切换图表横轴">
+            <button type="button" className={chartMode === 'date' ? 'is-active' : ''} onClick={() => setChartMode('date')} aria-pressed={chartMode === 'date'}>日期</button>
+            <button type="button" className={chartMode === 'count' ? 'is-active' : ''} onClick={() => setChartMode('count')} aria-pressed={chartMode === 'count'}>次数</button>
+          </div>
         </div>
-        <BarLineComboChart data={points} color="var(--brand)" height={186} />
+        <div className="training-chart-canvas">
+          <BarLineComboChart data={points} color="var(--brand)" height={186} />
+          {!records.length && <p className="training-chart-empty">完成一次{meta.name}训练，这里会出现分数柱和趋势线</p>}
+        </div>
         <div className="training-chart-foot">
-          <span><i className="combo-legend-bar" /> 当日均分</span>
+          <span><i className="combo-legend-bar" /> {chartMode === 'date' ? '当日均分' : '单次得分'}</span>
           <span><i className="combo-legend-line" /> 累计均分</span>
           <span className="training-chart-stat">{records.length ? `${records.length} 次 · 均分 ${avgScore}` : '暂无训练分数'}</span>
         </div>

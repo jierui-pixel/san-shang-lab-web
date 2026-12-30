@@ -198,6 +198,8 @@ export interface ComboDatum {
   cumulative: number | null;
   minutes: number;
   count: number;
+  /** 自定义悬停提示（按次数视图使用） */
+  tip?: string;
 }
 
 /** 直方图（当日均分）+ 折线图（累计均分）组合图，X 轴日期、Y 轴分数 */
@@ -251,7 +253,7 @@ export function BarLineComboChart({
                 strokeOpacity="0.55"
                 strokeWidth="1"
               >
-                <title>{`${d.fullDate}：${d.count} 次训练，当日均分 ${d.score} 分，时长 ${d.minutes} 分钟`}</title>
+                <title>{d.tip || `${d.fullDate}：${d.count} 次训练，当日均分 ${d.score} 分，时长 ${d.minutes} 分钟`}</title>
               </rect>
             )}
             {(i % labelStep === 0 || i === data.length - 1) && (
@@ -270,6 +272,107 @@ export function BarLineComboChart({
           </circle>
         )
       )}
+    </svg>
+  );
+}
+
+export interface ForecastDatum {
+  label: string;
+  value: number;
+}
+
+/** 训练走势 + 未来趋势：实线为已有分数，虚线为线性回归预测 */
+export function ForecastLineChart({
+  actual,
+  forecast = [],
+  color = '#287e5d',
+  height = 232,
+}: {
+  actual: ForecastDatum[];
+  forecast?: ForecastDatum[];
+  color?: string;
+  height?: number;
+}) {
+  const gradientId = useId().replace(/:/g, '');
+  const w = 640;
+  const h = height;
+  const pad = { l: 36, r: 22, t: 22, b: 34 };
+  const innerW = w - pad.l - pad.r;
+  const innerH = h - pad.t - pad.b;
+  const total = Math.max(actual.length + forecast.length, 1);
+  const yFor = (v: number) => pad.t + innerH - (Math.max(0, Math.min(100, v)) / 100) * innerH;
+  const xFor = (i: number) => pad.l + (total === 1 ? innerW / 2 : (i / (total - 1)) * innerW);
+  const actualPts = actual.map((d, i) => [xFor(i), yFor(d.value)] as [number, number]);
+  const forecastPts = forecast.map((d, i) => [xFor(actual.length + i), yFor(d.value)] as [number, number]);
+  const toPath = (pts: [number, number][]) => pts.map(([x, y], i) => `${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`).join(' ');
+  const actualPath = toPath(actualPts);
+  const area = actualPts.length
+    ? `${actualPath} L ${actualPts[actualPts.length - 1][0].toFixed(1)} ${pad.t + innerH} L ${actualPts[0][0].toFixed(1)} ${pad.t + innerH} Z`
+    : '';
+  const forecastPtsWithAnchor = actualPts.length && forecastPts.length ? [actualPts[actualPts.length - 1], ...forecastPts] : forecastPts;
+  const forecastPath = toPath(forecastPtsWithAnchor);
+  const dividerX = actual.length ? xFor(actual.length - 1) : pad.l;
+  const labelEvery = Math.max(1, Math.ceil(total / 7));
+  const allData = [...actual, ...forecast];
+  const lastActual = actual[actual.length - 1];
+  const lastForecast = forecast[forecast.length - 1];
+
+  return (
+    <svg className="forecast-chart" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={`训练分数走势与未来趋势：${allData.map((d) => `${d.label} ${d.value} 分`).join('，')}`}>
+      <defs>
+        <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={color} stopOpacity=".22" />
+          <stop offset="100%" stopColor={color} stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      {forecast.length > 0 && (
+        <rect
+          x={dividerX}
+          y={pad.t}
+          width={Math.max(0, w - pad.r - dividerX)}
+          height={innerH}
+          fill={color}
+          fillOpacity="0.05"
+        />
+      )}
+      {[0, 25, 50, 75, 100].map((tick) => (
+        <g key={tick}>
+          <line x1={pad.l} x2={w - pad.r} y1={yFor(tick)} y2={yFor(tick)} stroke="var(--chart-grid, rgba(42,71,54,.12))" strokeDasharray="3 6" />
+          <text x={pad.l - 8} y={yFor(tick) + 4} textAnchor="end" className="chart-tick">{tick}</text>
+        </g>
+      ))}
+      {area && <path d={area} fill={`url(#${gradientId})`} />}
+      {actualPts.length > 1 && <path d={actualPath} fill="none" stroke={color} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />}
+      {forecastPts.length > 0 && <path d={forecastPath} fill="none" stroke={color} strokeWidth="2.2" strokeDasharray="5 5" strokeLinecap="round" strokeLinejoin="round" opacity="0.75" />}
+      {forecast.length > 0 && (
+        <>
+          <line x1={dividerX} x2={dividerX} y1={pad.t} y2={pad.t + innerH} stroke="var(--chart-grid, rgba(42,71,54,.18))" strokeDasharray="2 4" />
+          <text x={dividerX + 6} y={pad.t + 11} className="chart-predict-tag">预测</text>
+        </>
+      )}
+      {actualPts.map(([x, y], i) => (
+        <circle key={`a-${i}`} cx={x} cy={y} r="4.6" fill="var(--card)" stroke={color} strokeWidth="2.4">
+          <title>{`${actual[i].label}：${actual[i].value} 分`}</title>
+        </circle>
+      ))}
+      {forecastPts.map(([x, y], i) => (
+        <circle key={`f-${i}`} cx={x} cy={y} r="4.2" fill="var(--card)" stroke={color} strokeWidth="2" strokeDasharray="2.5 2.5" opacity="0.85">
+          <title>{`预测 ${forecast[i].label}：${forecast[i].value} 分`}</title>
+        </circle>
+      ))}
+      {lastActual && (
+        <text x={xFor(actual.length - 1)} y={Math.max(12, yFor(lastActual.value) - 11)} textAnchor="middle" className="chart-point-label" style={{ fill: color }}>{lastActual.value}</text>
+      )}
+      {lastForecast && (
+        <text x={xFor(actual.length + forecast.length - 1)} y={Math.max(12, yFor(lastForecast.value) - 11)} textAnchor="middle" className="chart-point-label is-forecast">{lastForecast.value}</text>
+      )}
+      {allData.map((d, i) => {
+        const isForecast = i >= actual.length;
+        if (!(i === 0 || i === total - 1 || i === actual.length - 1 || (i % labelEvery === 0 && !isForecast))) return null;
+        return (
+          <text key={`${d.label}-${i}`} x={xFor(i)} y={h - 9} textAnchor="middle" className={`chart-tick ${isForecast ? 'is-forecast' : ''}`}>{d.label}</text>
+        );
+      })}
     </svg>
   );
 }
