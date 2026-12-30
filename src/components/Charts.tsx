@@ -189,6 +189,91 @@ function potentiallyShow(
   ));
 }
 
+export interface ComboDatum {
+  label: string;
+  fullDate: string;
+  /** 当日平均分（0-100），无记录为 null */
+  score: number | null;
+  /** 累计平均分（0-100），无记录为 null */
+  cumulative: number | null;
+  minutes: number;
+  count: number;
+}
+
+/** 直方图（当日均分）+ 折线图（累计均分）组合图，X 轴日期、Y 轴分数 */
+export function BarLineComboChart({
+  data,
+  color = '#287e5d',
+  height = 200,
+}: {
+  data: ComboDatum[];
+  color?: string;
+  height?: number;
+}) {
+  const w = 400;
+  const h = height;
+  const pad = { l: 30, r: 12, t: 14, b: 28 };
+  const innerW = w - pad.l - pad.r;
+  const innerH = h - pad.t - pad.b;
+  const slot = innerW / Math.max(data.length, 1);
+  const barW = Math.min(20, Math.max(6, slot * 0.54));
+  const yFor = (v: number) => pad.t + innerH - (Math.max(0, Math.min(100, v)) / 100) * innerH;
+  const xFor = (i: number) => pad.l + slot * (i + 0.5);
+  const linePoints = data
+    .map((d, i) => (d.cumulative === null ? null : ([xFor(i), yFor(d.cumulative)] as [number, number])))
+    .filter((p): p is [number, number] => p !== null);
+  const line = linePoints.map(([x, y], i) => `${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`).join(' ');
+  const labelStep = data.length > 7 ? 2 : 1;
+
+  return (
+    <svg className="combo-chart" viewBox={`0 0 ${w} ${h}`} role="img" aria-label="训练分数按日期的直方图与折线组合图">
+      {[0, 25, 50, 75, 100].map((tick) => (
+        <g key={tick}>
+          <line x1={pad.l} x2={w - pad.r} y1={yFor(tick)} y2={yFor(tick)} stroke="var(--chart-grid, rgba(42,71,54,.12))" strokeDasharray="3 6" />
+          <text x={pad.l - 7} y={yFor(tick) + 4} textAnchor="end" className="chart-tick">{tick}</text>
+        </g>
+      ))}
+      {data.map((d, i) => {
+        const x = xFor(i);
+        const hasScore = d.score !== null;
+        return (
+          <g key={d.fullDate}>
+            {hasScore && (
+              <rect
+                x={x - barW / 2}
+                y={yFor(d.score!)}
+                width={barW}
+                height={Math.max(2, pad.t + innerH - yFor(d.score!))}
+                rx="3"
+                fill={color}
+                fillOpacity="0.28"
+                stroke={color}
+                strokeOpacity="0.55"
+                strokeWidth="1"
+              >
+                <title>{`${d.fullDate}：${d.count} 次训练，当日均分 ${d.score} 分，时长 ${d.minutes} 分钟`}</title>
+              </rect>
+            )}
+            {(i % labelStep === 0 || i === data.length - 1) && (
+              <text x={x} y={h - 8} textAnchor="middle" className="chart-tick">{d.label}</text>
+            )}
+          </g>
+        );
+      })}
+      {linePoints.length > 1 && (
+        <path d={line} fill="none" stroke={color} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+      )}
+      {data.map((d, i) =>
+        d.cumulative === null ? null : (
+          <circle key={`dot-${d.fullDate}`} cx={xFor(i)} cy={yFor(d.cumulative)} r="3.8" fill="var(--card)" stroke={color} strokeWidth="2.2">
+            <title>{`${d.fullDate}：累计均分 ${d.cumulative} 分`}</title>
+          </circle>
+        )
+      )}
+    </svg>
+  );
+}
+
 export function SparkBars({ data, color = '#287e5d' }: { data: ChartDatum[]; color?: string }) {
   const max = Math.max(100, ...data.map((d) => d.value));
   return (

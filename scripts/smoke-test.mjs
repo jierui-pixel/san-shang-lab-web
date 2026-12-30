@@ -34,9 +34,39 @@ assert.equal(await page.locator('.assess-card').count(), 0);
 assert.equal(await page.locator('.bottom-nav').isVisible(), false);
 assert.equal(await page.locator('h1').first().isVisible(), true);
 
-// 每日一题
-await page.locator('.scale-dot').last().click();
-await page.locator('.daily-feedback').waitFor({ state: 'visible' });
+// 十商星图：鼠标环绕移动 + 点击气泡跳转
+const orbit = page.locator('.orbit-wrap');
+await orbit.scrollIntoViewIfNeeded();
+const box = await orbit.boundingBox();
+const bubblePositions = () => page.locator('.orbit-bubble').evaluateAll((els) => els.map((el) => ({ left: parseFloat(el.style.left), top: parseFloat(el.style.top) })));
+const beforeOrbit = await bubblePositions();
+await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.1);
+await page.mouse.move(box.x + box.width * 0.9, box.y + box.height * 0.5, { steps: 12 });
+await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.9, { steps: 12 });
+await page.waitForTimeout(450);
+const afterOrbit = await bubblePositions();
+const moved = afterOrbit.filter((p, i) => Math.abs(p.left - beforeOrbit[i].left) > 1 || Math.abs(p.top - beforeOrbit[i].top) > 1).length;
+assert.ok(moved >= 8, '鼠标环绕时十商气泡应随之沿轨道移动');
+assert.ok(afterOrbit.every((p) => p.left > 0 && p.left < 100 && p.top > 0 && p.top < 100), '气泡应始终留在轨道范围内');
+await page.locator('.orbit-bubble').first().click({ force: true });
+await page.waitForURL('**/assess/quotient/**');
+await go('/');
+console.log('✓ 十商星图气泡随鼠标环绕移动并可点击跳转');
+
+// 推荐训练做题 + 十商下拉 + 分数组合图
+assert.equal(await page.locator('.training-recommend-card').count(), 1, '首页应显示推荐训练做题卡片');
+assert.equal(await page.locator('.training-recommend-card select option').count(), 10, '下拉应覆盖十商');
+assert.equal(await page.locator('.training-recommend-card .combo-chart').count(), 1, '应有折线 + 直方组合图');
+await page.locator('.training-recommend-card select').selectOption('eq');
+assert.match(await page.locator('.training-recommend-card .recommend-code').innerText(), /EQ/);
+assert.ok((await page.locator('.training-recommend-card .recommend-body h3').innerText()).length > 0, '应显示推荐题目');
+await page.locator('.training-recommend-card select').selectOption('iq');
+console.log('✓ 推荐训练做题卡片、十商下拉与组合图');
+
+// 每日一题（独立页）
+await go('/daily');
+await page.locator('.daily-option').last().click();
+await page.locator('.daily-response-card:not(.is-waiting)').waitFor({ state: 'visible' });
 assert.equal((await state()).daily[Object.keys((await state()).daily)[0]].value, 5);
 console.log('✓ 每日一题作答并保存');
 
@@ -107,6 +137,13 @@ assert.equal((await state()).practice.length, 1);
 assert.ok((await state()).practice[0].evaluation.score > 0, '训练评分应大于 0');
 assert.ok(await page.locator('.feedback-card').count() >= 2);
 console.log('✓ 情境训练完成并评分', (await state()).practice[0].evaluation.score);
+
+// 首页推荐训练卡片同步训练分数与时长
+await go('/');
+await page.locator('.training-recommend-card select').selectOption('eq');
+assert.ok(await page.locator('.training-recommend-card .combo-chart rect').count() >= 1, '训练后应出现当日分数直方图');
+assert.match(await page.locator('.training-recommend-card .training-chart-stat').innerText(), /1 次/);
+console.log('✓ 推荐训练卡片同步训练分数与时长');
 
 // 记录页
 await go('/records');

@@ -65,7 +65,7 @@
   .dash-hero-grid, .dash-lower-grid, .detail-layout, .result-two-col, .trend-grid, .daily-layout, .builder-layout { grid-template-columns: 1fr; }
   .dash-hero-grid { gap: 18px; }
   .orbit-wrap { height: 370px; max-width: 590px; }
-  .daily-card { min-height: 355px; }
+  .training-recommend-card { min-height: 355px; }
   .detail-action-wrap, .builder-summary-wrap { position: static; }
   .detail-action-card { display: flex; flex-direction: column; }
   .detail-action-card .tier-toggle { max-width: 330px; }
@@ -159,8 +159,8 @@
   .atlas-note { font-size: 0.69rem; }
   .atlas-foot { gap: 7px; }
   .atlas-foot .text-link { font-size: 0.75rem; }
-  .daily-card { padding: 24px 19px 18px; }
-  .daily-question { font-size: 1.23rem; margin: 20px 0; }
+  .training-recommend-card { padding: 24px 19px 18px; }
+  .recommend-body h3 { font-size: 1.02rem; }
   .card-head h2 { font-size: 1.17rem; }
   .calendar-legend { gap: 8px; }
   .calendar-streak { margin-left: 0; flex-basis: 100%; }
