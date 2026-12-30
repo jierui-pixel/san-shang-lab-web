@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { AppShell } from './components/Layout';
+import { applyAppearance } from './lib/appearance';
 import { AppProvider, useApp } from './lib/storage';
 import Dashboard from './pages/Dashboard';
 import Assessments from './pages/Assessments';
@@ -39,18 +40,15 @@ function ThemeManager() {
   const { state } = useApp();
   useEffect(() => {
     const root = document.documentElement;
-    root.dataset.font = state.settings.fontScale;
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     const apply = () => {
       const dark = state.settings.theme === 'dark' || (state.settings.theme === 'system' && mq.matches);
-      root.dataset.theme = dark ? 'dark' : 'light';
-      const meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) meta.setAttribute('content', dark ? '#111b16' : '#f5f1e8');
+      applyAppearance(root, state.settings, dark);
     };
     apply();
     mq.addEventListener('change', apply);
     return () => mq.removeEventListener('change', apply);
-  }, [state.settings.theme, state.settings.fontScale]);
+  }, [state.settings]);
   return null;
 }
 

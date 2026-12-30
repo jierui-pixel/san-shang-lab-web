@@ -143,7 +143,7 @@ html[data-theme="dark"] .data-actions button.danger { color: #e4978e; }
 .daily-option { display: flex; align-items: center; gap: 12px; padding: 12px 15px; border: 1px solid var(--line); border-radius: 15px; background: color-mix(in srgb, var(--card) 80%, transparent); color: var(--ink-2); font-size: 0.9rem; font-weight: 500; text-align: left; cursor: pointer; transition: border-color 0.18s ease, transform 0.18s ease, background 0.18s ease; }
 .daily-option:disabled { cursor: default; }
 .daily-option:hover:not(:disabled) { border-color: var(--brand-line); background: var(--card); transform: translateX(2px); }
-.daily-option.is-selected { border-color: var(--brand-solid); background: var(--brand-solid); color: #fff; box-shadow: 0 9px 18px rgba(37, 112, 80, 0.19); }
+.daily-option.is-selected { border-color: var(--accent-solid); background: var(--accent-solid); color: var(--accent-fg); box-shadow: 0 9px 18px rgba(37, 112, 80, 0.19); }
 .daily-option-number { width: 26px; height: 26px; flex-shrink: 0; display: grid; place-items: center; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--card); color: var(--ink-3); font-size: 0.69rem; font-weight: 600; }
 .daily-option.is-selected .daily-option-number { border-color: rgba(255, 255, 255, 0.36); background: rgba(255, 255, 255, 0.16); color: #fff; }
 .daily-option-check { margin-left: auto; }

@@ -321,9 +321,25 @@ export interface Profile {
   color: string;
 }
 
+export type VisualStyle = 'journal' | 'custom';
+
 export interface Settings {
   fontScale: 'standard' | 'large' | 'xlarge';
   theme: 'light' | 'dark' | 'system';
+  /** 视觉风格：手账便签（固定原配色）/ 自定义模式 */
+  style: VisualStyle;
+  /** 自定义背景图（压缩后的 data URL），空串表示默认底色 */
+  background: string;
+  /** 背景明暗：由上传图片采样得出，用于自动匹配可读字色 */
+  bgTone: 'light' | 'dark';
+  /** 背景透明度：100 为原图，越低照片越淡 */
+  bgOpacity: number;
+  /** 自定义字体颜色，空串表示跟随背景/主题自动取色 */
+  ink: string;
+  /** 自定义框线颜色，空串表示跟随视觉风格 */
+  frame: string;
+  /** 自定义标签与强调色，空串表示跟随视觉风格 */
+  accent: string;
 }
 
 export interface AppState {

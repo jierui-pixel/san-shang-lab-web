@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
@@ -6,17 +6,27 @@ import {
   Check,
   Download,
   Eraser,
+  ImagePlus,
+  Info,
   Leaf,
   Monitor,
   Moon,
+  Palette,
   Pencil,
+  RotateCcw,
   ShieldCheck,
   Sun,
   Trash2,
-  Type,
-  UserRound,
 } from 'lucide-react';
 import { Modal } from '../components/UI';
+import {
+  ACCENT_PRESETS,
+  FRAME_PRESETS,
+  INK_PRESETS,
+  STYLES,
+  normalizeHex,
+  prepareBackground,
+} from '../lib/appearance';
 import { QUOTIENTS } from '../lib/data';
 import {
   currentStreak,
@@ -28,9 +38,96 @@ import {
 } from '../lib/helpers';
 import { useApp } from '../lib/storage';
 import { getModelProvider, isModelReady, useModelConfig } from '../lib/modelConfig';
-import type { QuotientResult, Settings } from '../lib/types';
+import type { QuotientResult, Settings, VisualStyle } from '../lib/types';
 
 const AVATAR_COLORS = ['#2a8a63', '#426fa9', '#b87328', '#7756b3', '#bb5d55', '#2e7f87'];
+type ColorFieldKey = 'ink' | 'frame' | 'accent';
+
+const PICKER_FALLBACK: Record<ColorFieldKey, string> = {
+  ink: '#14201B',
+  frame: '#D9C4A6',
+  accent: '#2F9E6B',
+};
+
+function ColorField({
+  label,
+  field,
+  value,
+  options,
+  onChange,
+  hint,
+}: {
+  label: string;
+  field: ColorFieldKey;
+  value: string;
+  options: { name: string; color: string }[];
+  onChange: (field: ColorFieldKey, color: string) => void;
+  hint?: string;
+}) {
+  const [draft, setDraft] = useState(value);
+  useEffect(() => setDraft(value), [value]);
+
+  const commit = () => {
+    const hex = normalizeHex(draft);
+    if (hex) onChange(field, hex);
+    else setDraft(value);
+  };
+
+  return (
+    <div className="custom-field">
+      <div className="custom-field-head">
+        <span>{label}</span>
+        <div className="custom-field-tools">
+          <span className="custom-field-value">{value ? value.toUpperCase() : '跟随风格'}</span>
+          <input
+            className="custom-hex"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onBlur={commit}
+            onKeyDown={(e) => { if (e.key === 'Enter') commit(); }}
+            aria-label={`${label}色值`}
+            placeholder="#RRGGBB"
+            maxLength={7}
+          />
+          <label className="color-picker-wrap" title={`${label}调色盘`}>
+            <Palette size={14} />
+            <input
+              type="color"
+              value={value || PICKER_FALLBACK[field]}
+              onChange={(e) => onChange(field, e.target.value.toUpperCase())}
+              aria-label={`${label}调色盘`}
+            />
+          </label>
+        </div>
+      </div>
+      <div className="color-preset-row">
+        <button
+          type="button"
+          className={`color-dot is-auto ${!value ? 'is-active' : ''}`}
+          onClick={() => onChange(field, '')}
+          aria-label={`${label}跟随风格`}
+          title="跟随风格"
+        >
+          {!value && <Check size={13} />}
+        </button>
+        {options.map((item) => (
+          <button
+            key={item.color}
+            type="button"
+            className={`color-dot ${value === item.color ? 'is-active' : ''}`}
+            style={{ background: item.color }}
+            onClick={() => onChange(field, item.color)}
+            aria-label={`${label}：${item.name}`}
+            title={item.name}
+          >
+            {value === item.color && <Check size={13} />}
+          </button>
+        ))}
+      </div>
+      {hint && <span className="custom-field-hint">{hint}</span>}
+    </div>
+  );
+}
 
 export default function Me() {
   const { state, updateProfile, updateSettings, clearRecords, resetAll } = useApp();
@@ -41,10 +138,13 @@ export default function Me() {
   const [name, setName] = useState(state.profile.name);
   const [bio, setBio] = useState(state.profile.bio);
   const [color, setColor] = useState(state.profile.color);
+  const [bgError, setBgError] = useState('');
+  const fileRef = useRef<HTMLInputElement>(null);
   const latest = latestQuotientRecords(state.records);
   const covered = quotientCoverage(state.records);
   const streak = currentStreak(state);
   const initial = (state.profile.name || '我').trim().slice(0, 1);
+  const s = state.settings;
 
   const openEditor = () => {
     setName(state.profile.name);
@@ -59,6 +159,25 @@ export default function Me() {
   };
 
   const setSetting = <K extends keyof Settings>(key: K, value: Settings[K]) => updateSettings({ [key]: value } as Partial<Settings>);
+  const setColorField = (field: ColorFieldKey, value: string) => updateSettings({ [field]: value });
+
+  const pickBackground = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const { dataUrl, tone } = await prepareBackground(file);
+      updateSettings({ background: dataUrl, bgTone: tone });
+      setBgError('');
+    } catch (err) {
+      setBgError(err instanceof Error ? err.message : '更换背景失败，请换一张图片');
+    }
+  };
+
+  const resetAppearance = () => {
+    updateSettings({ background: '', bgTone: 'light', bgOpacity: 100, ink: '', frame: '', accent: '' });
+    setBgError('');
+  };
 
   return (
     <div className="me-page page-enter">
@@ -120,35 +239,141 @@ export default function Me() {
         )}
       </section>
 
-      <div className="me-grid">
-        <section className="paper-card settings-card">
-          <header className="card-head"><div><p className="section-kicker"><Type size={15} /> 显示</p><h2>让眼睛舒服一点</h2></div></header>
-          <div className="setting-row">
-            <span>字号</span>
-            <div className="segmented-control small">
-              {([['standard', '标准'], ['large', '大'], ['xlarge', '特大']] as [Settings['fontScale'], string][]).map(([value, label]) => (
-                <button key={value} className={state.settings.fontScale === value ? 'is-active' : ''} onClick={() => setSetting('fontScale', value)}>{label}</button>
-              ))}
-            </div>
-          </div>
+      {/* 页面设置：与小程序「显示设置」同步 */}
+      <section className="paper-card appearance-card">
+        <header className="card-head">
+          <div><p className="section-kicker"><Palette size={15} /> 页面设置</p><h2>把界面调成你喜欢的样子</h2></div>
+          <span className="appearance-head-badge"><Check size={13} /> 与小程序版同步</span>
+        </header>
+
+        <div className="style-picker" role="group" aria-label="视觉风格">
+          {STYLES.map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              className={`style-option ${s.style === item.key ? 'is-active' : ''}`}
+              aria-pressed={s.style === item.key}
+              onClick={() => setSetting('style', item.key as VisualStyle)}
+            >
+              <span className={`style-preview style-preview-${item.key === 'journal' ? 'journal' : 'custom'}`} aria-hidden="true" />
+              <span className="style-option-copy">
+                <strong>{item.name}</strong>
+                <small>{item.desc}</small>
+              </span>
+              {s.style === item.key && <span className="style-check" aria-hidden="true"><Check size={13} /></span>}
+            </button>
+          ))}
+        </div>
+
+        <div className="appearance-basic">
           <div className="setting-row">
             <span>外观</span>
             <div className="segmented-control small icons">
               {([['light', Sun, '浅色'], ['dark', Moon, '深色'], ['system', Monitor, '跟随系统']] as [Settings['theme'], typeof Sun, string][]).map(([value, Icon, label]) => (
-                <button key={value} className={state.settings.theme === value ? 'is-active' : ''} onClick={() => setSetting('theme', value)} aria-label={label} title={label}><Icon size={15} /></button>
+                <button key={value} className={s.theme === value ? 'is-active' : ''} onClick={() => setSetting('theme', value)} aria-label={label} title={label}><Icon size={15} /></button>
               ))}
             </div>
           </div>
           <div className="setting-row">
-            <span>AI 模型</span>
-            <Link to="/model" className={`model-link-inline ${modelReady ? 'is-ready' : ''}`}>
-              <Bot size={15} />
-              {modelReady ? `${modelProvider.name} · ${modelConfig.model}` : '去配置'}
-              <ArrowRight size={14} />
-            </Link>
+            <span>字号</span>
+            <div className="segmented-control small">
+              {([['standard', '标准'], ['large', '大'], ['xlarge', '特大']] as [Settings['fontScale'], string][]).map(([value, label]) => (
+                <button key={value} className={s.fontScale === value ? 'is-active' : ''} onClick={() => setSetting('fontScale', value)}>{label}</button>
+              ))}
+            </div>
           </div>
-        </section>
+        </div>
 
+        {s.style === 'custom' && (
+          <div className="custom-panel">
+            <div className="custom-panel-head">
+              <strong>自定义外观</strong>
+              <span>改动即时生效，仅保存在本机</span>
+            </div>
+            <div className="custom-panel-body">
+              <div className="custom-controls">
+                <div className="custom-field">
+                  <div className="custom-field-head">
+                    <span>自定义页面背景</span>
+                    <span className="bg-tone-tag">{s.bgTone === 'dark' ? '暗底 · 浅色字' : '亮底 · 深色字'}</span>
+                  </div>
+                  <div className="bg-upload-row">
+                    <span className="bg-thumb">
+                      {s.background ? <img src={s.background} alt="当前页面背景" /> : '默认'}
+                    </span>
+                    <button type="button" className="bg-upload-btn" onClick={() => fileRef.current?.click()}>
+                      <ImagePlus size={14} /> 更换背景
+                    </button>
+                    <button type="button" className="bg-clear-btn" onClick={() => setSetting('background', '')} disabled={!s.background}>
+                      恢复默认背景
+                    </button>
+                    <input ref={fileRef} type="file" accept="image/*" hidden onChange={pickBackground} aria-label="上传自定义背景图片" />
+                  </div>
+                  {bgError && <span className="custom-field-hint">{bgError}</span>}
+                </div>
+
+                <div className="custom-field">
+                  <div className="custom-field-head">
+                    <span>背景透明度</span>
+                    <span className="custom-field-value">{s.bgOpacity}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    className="opacity-slider"
+                    min={0}
+                    max={100}
+                    step={5}
+                    value={s.bgOpacity}
+                    onChange={(e) => setSetting('bgOpacity', Number(e.target.value))}
+                    aria-label="背景透明度"
+                  />
+                  <span className="custom-field-hint">100% 为原图，调低可让照片变淡、文字更清楚</span>
+                </div>
+
+                <ColorField label="自定义字体颜色" field="ink" value={s.ink} options={INK_PRESETS} onChange={setColorField} />
+                <ColorField label="框线颜色" field="frame" value={s.frame} options={FRAME_PRESETS} onChange={setColorField} hint="卡片边框、分割线与控件外框会一起换色" />
+                <ColorField label="标签与强调色" field="accent" value={s.accent} options={ACCENT_PRESETS} onChange={setColorField} />
+              </div>
+
+              <aside className="appearance-preview" aria-label="外观实时预览">
+                <span className="appearance-preview-label"><Info size={13} /> 实时预览</span>
+                <div className="preview-sheet">
+                  <div className="preview-sheet-top">
+                    <strong>今日小记</strong>
+                    <span className="preview-chip">成长标签</span>
+                  </div>
+                  <div className="preview-frame-line" />
+                  <p>字体颜色、框线颜色和标签色会同步应用到全部页面。</p>
+                  <button type="button" className="preview-btn" tabIndex={-1}>继续记录 <ArrowRight size={13} /></button>
+                  <div className="preview-frame-line" />
+                  <div className="preview-ink-line"><Leaf size={13} /> 次级文字与描边会跟随主色自动调和</div>
+                </div>
+                <div className="custom-reset-row">
+                  <button type="button" className="custom-reset-btn" onClick={resetAppearance}>
+                    <RotateCcw size={13} /> 恢复默认外观
+                  </button>
+                </div>
+              </aside>
+            </div>
+
+            <div className="appearance-notice">
+              <Info size={14} />
+              <span>手账便签固定原配色；自定义背景、字体色与标签色在自定义模式下生效。深色模式会优先隐藏自定义背景，保证阅读对比度。</span>
+            </div>
+          </div>
+        )}
+
+        <div className="setting-row">
+          <span>AI 模型</span>
+          <Link to="/model" className={`model-link-inline ${modelReady ? 'is-ready' : ''}`}>
+            <Bot size={15} />
+            {modelReady ? `${modelProvider.name} · ${modelConfig.model}` : '去配置'}
+            <ArrowRight size={14} />
+          </Link>
+        </div>
+      </section>
+
+      <div className="me-grid is-single">
         <section className="paper-card data-card">
           <header className="card-head"><div><p className="section-kicker"><ShieldCheck size={15} /> 数据</p><h2>只属于你的成长档案</h2></div></header>
           <div className="data-actions">
