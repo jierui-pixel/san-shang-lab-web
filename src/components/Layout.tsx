@@ -1,6 +1,7 @@
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { BookOpenCheck, Bot, ClipboardList, Home, Leaf, ShieldCheck, Sparkles, UserRound, X } from 'lucide-react';
 import { useEffect } from 'react';
+import Avatar from './Avatar';
 import { currentStreak } from '../lib/helpers';
 import { useApp } from '../lib/storage';
 
@@ -41,14 +42,13 @@ function StreakNote() {
 }
 
 export function AppShell() {
-  const { state } = useApp();
+  const { state, avatarPhoto } = useApp();
   const location = useLocation();
   const navigate = useNavigate();
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }, [location.pathname]);
 
-  const initial = (state.profile.name || '我').trim().slice(0, 1);
   return (
     <div className="app-shell">
       <aside className="sidebar">
@@ -66,7 +66,7 @@ export function AppShell() {
         <div className="side-bottom">
           <StreakNote />
           <button className="side-profile" onClick={() => navigate('/me')}>
-            <span className="avatar avatar-sm" style={{ background: state.profile.color }}>{initial}</span>
+            <Avatar name={state.profile.name} color={state.profile.color} size="sm" photo={avatarPhoto} />
             <span className="side-profile-copy">
               <strong>{state.profile.name || '小满'}</strong>
               <small><ShieldCheck size={12} /> 仅保存在本机</small>
@@ -78,8 +78,8 @@ export function AppShell() {
 
       <header className="mobile-header">
         <Brand compact />
-        <NavLink to="/me" className="avatar avatar-sm mobile-avatar" style={{ background: state.profile.color }} aria-label="打开我的">
-          {initial}
+        <NavLink to="/me" aria-label="打开我的">
+          <Avatar name={state.profile.name} color={state.profile.color} size="sm" photo={avatarPhoto} className="mobile-avatar" />
         </NavLink>
       </header>
 

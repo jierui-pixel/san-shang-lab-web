@@ -3,10 +3,12 @@ import { Link, useParams } from 'react-router-dom';
 import { AlertCircle, ArrowLeft, ArrowRight, Bot, BookOpenCheck, Check, CheckCircle2, ChevronRight, Lightbulb, LoaderCircle, MessageCircleMore, RotateCcw, Sparkles, TriangleAlert } from 'lucide-react';
 import { ScoreRing } from '../components/Charts';
 import AiText from '../components/AiText';
+import ExportButtons from '../components/ExportButtons';
 import { AiError, generatePracticeReview } from '../lib/ai';
 import { getTrainingItem, TRAINING_ITEMS } from '../lib/data';
 import { formatTime } from '../lib/helpers';
 import { isModelReady, useModelConfig } from '../lib/modelConfig';
+import { buildReportModel, reportFileName } from '../lib/reportModel';
 import { useApp } from '../lib/storage';
 import type { PracticeRecord } from '../lib/types';
 
@@ -128,6 +130,7 @@ export default function PracticeResult() {
         </div>
         <div className="result-head-actions">
           <Link to={retryTo} className="btn btn-primary btn-sm"><RotateCcw size={15} /> 再练一次</Link>
+          <ExportButtons model={buildReportModel(record)} fileName={reportFileName(record)} />
         </div>
       </header>
 

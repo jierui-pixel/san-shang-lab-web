@@ -82,6 +82,7 @@ html[data-theme="dark"] .data-actions button.danger { color: #e4978e; }
 .color-swatches { display: flex; flex-wrap: wrap; gap: 6px; }
 .color-swatches button { width: 27px; height: 27px; display: grid; place-items: center; padding: 0; border: 2px solid transparent; border-radius: 50%; color: #fff; cursor: pointer; }
 .color-swatches button.is-active { border-color: var(--ink); box-shadow: 0 0 0 2px var(--card) inset; }
+.avatar-pick { margin-top: 10px; }
 .field-label { display: flex; justify-content: space-between; align-items: center; margin: 12px 0 5px; color: var(--ink-2); font-size: 0.78rem; }
 .field-label span { color: var(--ink-3); font-size: 0.67rem; }
 .text-input { display: block; width: 100%; padding: 10px 12px; resize: vertical; border: 1px solid var(--line); border-radius: 11px; outline: none; background: var(--bg); color: var(--ink); font-size: 0.85rem; line-height: 1.6; }
@@ -231,6 +232,7 @@ html[data-theme="dark"] .data-actions button.danger { color: #e4978e; }
 .count-stepper > div { display: flex; align-items: baseline; justify-content: center; gap: 2px; width: 74px; }
 .count-stepper input { width: 47px; padding: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font-family: var(--font-serif); font-size: 1.45rem; font-weight: 700; text-align: right; line-height: 1.3; appearance: textfield; -moz-appearance: textfield; }
 .count-stepper input::-webkit-inner-spin-button, .count-stepper input::-webkit-outer-spin-button { margin: 0; -webkit-appearance: none; }
+.count-stepper input:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 7px; }
 .count-stepper span { color: var(--ink-3); font-size: 0.71rem; }
 .count-presets { display: flex; flex-wrap: wrap; gap: 7px; }
 .count-presets button { padding: 7px 11px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink-2); font-size: 0.78rem; cursor: pointer; }

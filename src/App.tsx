@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { AppShell } from './components/Layout';
+import { applyBackground, loadBackground } from './lib/background';
 import { AppProvider, useApp } from './lib/storage';
 import Dashboard from './pages/Dashboard';
 import Assessments from './pages/Assessments';
@@ -55,6 +56,10 @@ function ThemeManager() {
 }
 
 export default function App() {
+  useEffect(() => {
+    applyBackground(loadBackground());
+  }, []);
+
   return (
     <AppProvider>
       <ThemeManager />

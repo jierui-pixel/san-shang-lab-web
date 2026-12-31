@@ -140,18 +140,15 @@
 .recent-empty p { margin: 0; }
 .empty-illustration { width: 68px; height: 68px; border-radius: 22px; display: grid; place-items: center; background: var(--brand-soft); color: var(--brand); }
 
-.quick-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; }
-.quick-card { display: flex; align-items: center; gap: 11px; min-width: 0; padding: 14px 14px; border-radius: 18px; border: 1px solid var(--line); background: var(--quick-bg); transition: transform 0.18s ease, box-shadow 0.18s ease; }
-.quick-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-soft); }
-.quick-card.tone-sage { --quick-bg: color-mix(in srgb, var(--brand) 11%, var(--card)); --quick-color: var(--brand-deep); }
-.quick-card.tone-butter { --quick-bg: color-mix(in srgb, var(--butter) 18%, var(--card)); --quick-color: color-mix(in srgb, var(--butter) 44%, var(--ink)); }
-.quick-card.tone-sky { --quick-bg: color-mix(in srgb, var(--sky) 16%, var(--card)); --quick-color: color-mix(in srgb, var(--sky) 60%, var(--ink)); }
-.quick-card.tone-rose { --quick-bg: color-mix(in srgb, var(--rose) 18%, var(--card)); --quick-color: color-mix(in srgb, var(--rose) 58%, var(--ink)); }
-.quick-icon { width: 37px; height: 37px; flex-shrink: 0; display: grid; place-items: center; border-radius: 12px; color: var(--quick-color); background: color-mix(in srgb, var(--quick-color) 8%, var(--card)); }
-.quick-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.35; }
-.quick-copy strong { font-size: 0.84rem; font-weight: 600; }
-.quick-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); font-size: 0.65rem; margin-top: 2px; }
-.quick-arrow { flex-shrink: 0; color: var(--ink-3); }
+.dash-feature-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; align-items: stretch; }
+.dash-feature-grid > .paper-card { margin-bottom: 0; }
+.dash-feature-card { display: flex; flex-direction: column; transition: transform 0.18s ease, box-shadow 0.18s ease; }
+.dash-feature-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-soft); }
+.dash-feature-card.tone-sky { --feature-color: color-mix(in srgb, var(--sky) 60%, var(--ink)); }
+.dash-feature-card.tone-rose { --feature-color: color-mix(in srgb, var(--rose) 58%, var(--ink)); }
+.dash-feature-body { display: flex; align-items: center; gap: 14px; margin-top: auto; color: var(--ink-2); font-size: 0.86rem; }
+.dash-feature-body p { margin: 0; }
+.dash-feature-icon { width: 57px; height: 57px; flex-shrink: 0; display: grid; place-items: center; border-radius: 19px; color: var(--feature-color); background: color-mix(in srgb, var(--feature-color) 12%, var(--card)); }
 
 /* ═════════════════════════════
    Assessments

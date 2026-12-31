@@ -2,16 +2,11 @@
   .page { padding: 33px 30px 72px; }
   .assess-grid, .train-grid, .type-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .scene-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .quick-copy small { display: none; }
-  .quick-card { padding: 13px 12px; }
 }
 
 @media (max-width: 1040px) {
   .sidebar { width: 224px; padding-left: 15px; padding-right: 15px; }
   .main-shell { margin-left: 224px; }
-  .quick-card { gap: 8px; }
-  .quick-icon { width: 33px; height: 33px; }
-  .quick-copy strong { font-size: 0.8rem; }
   .orbit-bubble { width: 71px; }
   .orbit-wrap { height: 369px; }
   .dash-hero-grid { grid-template-columns: minmax(0, 1.32fr) minmax(280px, 0.78fr); }
@@ -62,7 +57,7 @@
 @media (max-width: 800px) {
   .dash-heading { align-items: flex-end; }
   .dash-heading h1 { font-size: 2.2rem; }
-  .dash-hero-grid, .dash-lower-grid, .detail-layout, .result-two-col, .trend-grid, .daily-layout, .builder-layout { grid-template-columns: 1fr; }
+  .dash-hero-grid, .dash-lower-grid, .dash-feature-grid, .detail-layout, .result-two-col, .trend-grid, .daily-layout, .builder-layout { grid-template-columns: 1fr; }
   .dash-hero-grid { gap: 18px; }
   .orbit-wrap { height: 370px; max-width: 590px; }
   .daily-card { min-height: 355px; }
@@ -72,7 +67,6 @@
   .detail-action-card .btn-wide { max-width: 330px; }
   .result-two-col > .paper-card { margin-bottom: 19px; }
   .result-three-grid, .paper-highlights-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .quick-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .feedback-two-col { grid-template-columns: 1fr; }
   .me-grid { grid-template-columns: 1fr; }
   .builder-summary { max-width: 400px; margin: 0 auto; }
@@ -136,7 +130,7 @@
   .scenes-heading { align-items: flex-start; flex-direction: column; gap: 9px; margin-bottom: 14px; }
   .scenes-heading h2 { font-size: 1.3rem; }
   .scene-card { min-height: 201px; padding: 13px 13px 11px; border-radius: 19px; }
-  .scene-icon { margin: 12px 0 9px; width: 39px; height: 39px; border-radius: 13px; }
+  .scene-media { margin: 10px 0 9px; border-radius: 13px; }
   .scene-copy h3 { font-size: 0.98rem; }
   .scene-copy p { font-size: 0.67rem; }
   .scene-foot { font-size: 0.6rem; }
@@ -144,9 +138,6 @@
   .train-hero-emoji img { width: 34px; height: 34px; }
   .train-item-title-row h1 { font-size: 1.58rem; }
   .train-hero-focus { font-size: 0.97rem; }
-  .quick-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
-  .quick-copy small { display: block; }
-  .quick-card { min-height: 67px; }
   .atlas-card { padding: 22px 16px 16px; }
   .orbit-wrap { height: 345px; }
   .orbit-bubble { width: 67px; border-radius: 14px; padding: 6px 4px 5px; }
@@ -322,7 +313,6 @@
   .orbit-center strong { font-size: 1.52rem; }
   .orbit-center span { font-size: 0.54rem; }
   .orbit-center em { font-size: 0.52rem; }
-  .quick-copy small { display: none; }
 }
 
 @media (max-width: 380px) {

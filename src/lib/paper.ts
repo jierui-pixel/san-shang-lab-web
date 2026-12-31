@@ -31,6 +31,9 @@ export const PAPER_SCOPES: { key: PaperScope; name: string; sub: string }[] = [
   { key: 'social', name: '人际与心理', sub: '沟通与边界' },
 ];
 
+/** 四个方向，顺序固定；全选即综合卷。 */
+export const PAPER_SECTIONS: SectionKey[] = ['quotient', 'career', 'study', 'social'];
+
 export function readPaperDraft(): PaperDraft | null {
   if (typeof window === 'undefined') return null;
   try {
@@ -69,10 +72,10 @@ function asPaperQuestion(q: Question, source: 'quotient' | 'assess', sourceKey: 
   };
 }
 
-export function buildPaperPool(scope: PaperScope): PaperQuestion[] {
+export function buildPaperPool(scopes: readonly SectionKey[]): PaperQuestion[] {
   const pool: PaperQuestion[] = [];
 
-  if (scope === 'all' || scope === 'quotient') {
+  if (scopes.includes('quotient')) {
     QUOTIENTS.forEach((q) => {
       (QUOTIENT_BANKS[q.key]?.[0] || []).forEach((question) => {
         pool.push(asPaperQuestion(question, 'quotient', q.key, q.name, 'quotient', 'quotient'));
@@ -81,7 +84,7 @@ export function buildPaperPool(scope: PaperScope): PaperQuestion[] {
   }
 
   ASSESSMENTS.forEach((a) => {
-    if (scope !== 'all' && scope !== a.section) return;
+    if (!scopes.includes(a.section)) return;
     (ASSESSMENT_BANKS[a.id]?.[0] || []).forEach((question) => {
       pool.push(asPaperQuestion(question, 'assess', a.id, a.name, a.section, a.mode));
     });
@@ -90,21 +93,29 @@ export function buildPaperPool(scope: PaperScope): PaperQuestion[] {
   return pool;
 }
 
-export function poolCount(scope: PaperScope): number {
-  return buildPaperPool(scope).length;
+export function poolCount(scopes: readonly SectionKey[]): number {
+  return buildPaperPool(scopes).length;
 }
 
-export function createPaperDraft(scope: PaperScope, count: number): PaperDraft {
-  const pool = buildPaperPool(scope);
+/** 选中方向的名称：四个全选叫「综合卷」，单个用方向名，多个用顿号连接。 */
+export function paperScopeName(scopes: readonly SectionKey[]): string {
+  if (scopes.length >= PAPER_SECTIONS.length) return '综合卷';
+  return PAPER_SECTIONS
+    .filter((key) => scopes.includes(key))
+    .map((key) => PAPER_SCOPES.find((s) => s.key === key)?.name || '')
+    .join('、');
+}
+
+export function createPaperDraft(scopes: readonly SectionKey[], count: number): PaperDraft {
+  const pool = buildPaperPool(scopes);
   const target = Math.max(1, Math.min(pool.length, Math.round(count)));
   const shuffled = [...pool];
   for (let i = shuffled.length - 1; i > 0; i -= 1) {
     const j = Math.floor(Math.random() * (i + 1));
     [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
   }
-  const scopeName = PAPER_SCOPES.find((s) => s.key === scope)?.name || '综合卷';
   return {
-    title: `${scopeName} · 自主练习卷`,
+    title: `${paperScopeName(scopes)} · 自主练习卷`,
     questions: shuffled.slice(0, target),
     answers: {},
     index: 0,

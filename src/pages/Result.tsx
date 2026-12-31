@@ -21,6 +21,7 @@ import {
 import { LineChart, RadarChart, ScoreRing } from '../components/Charts';
 import AiText from '../components/AiText';
 import AssessmentGlyph from '../components/AssessmentGlyph';
+import ExportButtons from '../components/ExportButtons';
 import { LevelPill } from '../components/UI';
 import {
   SECTION_MAP,
@@ -31,6 +32,7 @@ import {
 } from '../lib/data';
 import { formatTime } from '../lib/helpers';
 import { levelColor, quotientActions } from '../lib/scoring';
+import { buildReportModel, reportFileName } from '../lib/reportModel';
 import { useApp } from '../lib/storage';
 import { AiError, generateAssessmentInsight } from '../lib/ai';
 import { isModelReady, useModelConfig } from '../lib/modelConfig';
@@ -437,8 +439,9 @@ export default function Result() {
           <p className="result-date">{formatTime(record.ts)}</p>
         </div>
         <div className="result-head-actions">
-          <Link to={retakeTo} className="btn btn-ghost btn-sm"><RotateCcw size={15} /> 再测一次</Link>
+          <Link to={retakeTo} className="btn btn-primary btn-sm"><RotateCcw size={15} /> 再测一次</Link>
           {training && <Link to={`/train/${record.assessmentId}`} className="btn btn-primary btn-sm"><Sparkles size={15} /> 去练一练</Link>}
+          <ExportButtons model={buildReportModel(record)} fileName={reportFileName(record)} />
         </div>
       </header>
 

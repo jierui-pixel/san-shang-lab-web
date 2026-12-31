@@ -1,8 +1,10 @@
 import type { CSSProperties } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, BookOpenCheck, ChevronRight, PenLine, RotateCcw, Sparkles } from 'lucide-react';
+import ExportButtons from '../components/ExportButtons';
 import { SectionMeta, SECTION_MAP } from '../lib/data';
 import { formatTime } from '../lib/helpers';
+import { buildReportModel, reportFileName } from '../lib/reportModel';
 import { useApp } from '../lib/storage';
 
 export default function PaperResult() {
@@ -35,6 +37,7 @@ export default function PaperResult() {
         </div>
         <div className="result-head-actions">
           <Link to="/builder" className="btn btn-primary btn-sm"><RotateCcw size={15} /> 再组一张</Link>
+          <ExportButtons model={buildReportModel(record)} fileName={reportFileName(record)} />
         </div>
       </header>
 

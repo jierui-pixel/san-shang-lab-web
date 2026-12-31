@@ -1,13 +1,13 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import type { ChangeEvent } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
-  Bot,
   Check,
   Download,
   Eraser,
+  Image as ImageIcon,
   Leaf,
-  Monitor,
   Moon,
   Pencil,
   ShieldCheck,
@@ -17,6 +17,9 @@ import {
   UserRound,
 } from 'lucide-react';
 import { Modal } from '../components/UI';
+import Avatar from '../components/Avatar';
+import { readAvatarFile } from '../lib/avatar';
+import { clearBackground, loadBackground, readBackgroundFile, setBackground } from '../lib/background';
 import { QUOTIENTS } from '../lib/data';
 import {
   currentStreak,
@@ -27,38 +30,72 @@ import {
   quotientCoverage,
 } from '../lib/helpers';
 import { useApp } from '../lib/storage';
-import { getModelProvider, isModelReady, useModelConfig } from '../lib/modelConfig';
 import type { QuotientResult, Settings } from '../lib/types';
 
 const AVATAR_COLORS = ['#2a8a63', '#426fa9', '#b87328', '#7756b3', '#bb5d55', '#2e7f87'];
 
 export default function Me() {
-  const { state, updateProfile, updateSettings, clearRecords, resetAll } = useApp();
-  const modelConfig = useModelConfig();
-  const modelReady = isModelReady(modelConfig);
-  const modelProvider = getModelProvider(modelConfig.provider);
+  const { state, updateProfile, updateSettings, clearRecords, resetAll, avatarPhoto, setAvatarPhoto } = useApp();
   const [editOpen, setEditOpen] = useState(false);
   const [name, setName] = useState(state.profile.name);
   const [bio, setBio] = useState(state.profile.bio);
   const [color, setColor] = useState(state.profile.color);
+  const [photoDraft, setPhotoDraft] = useState<string | null>(null);
+  const [hasBg, setHasBg] = useState(() => !!loadBackground());
+  const bgInput = useRef<HTMLInputElement>(null);
+  const avatarInput = useRef<HTMLInputElement>(null);
   const latest = latestQuotientRecords(state.records);
   const covered = quotientCoverage(state.records);
   const streak = currentStreak(state);
-  const initial = (state.profile.name || '我').trim().slice(0, 1);
 
   const openEditor = () => {
     setName(state.profile.name);
     setBio(state.profile.bio);
     setColor(state.profile.color);
+    setPhotoDraft(avatarPhoto);
     setEditOpen(true);
   };
 
   const saveProfile = () => {
+    if (photoDraft !== avatarPhoto && !setAvatarPhoto(photoDraft)) {
+      window.alert('这张图太大，本机存不下，换一张小一点的吧。');
+      return;
+    }
     updateProfile({ name: name.trim() || '小满', bio: bio.trim(), color });
     setEditOpen(false);
   };
 
+  const pickAvatar = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      setPhotoDraft(await readAvatarFile(file));
+    } catch {
+      window.alert('这张图读不出来，换一张试试。');
+    }
+  };
+
   const setSetting = <K extends keyof Settings>(key: K, value: Settings[K]) => updateSettings({ [key]: value } as Partial<Settings>);
+
+  const pickBackground = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const dataUrl = await readBackgroundFile(file);
+      if (setBackground(dataUrl)) setHasBg(true);
+      else window.alert('这张图太大，本机存不下，换一张小一点的吧。');
+    } catch {
+      window.alert('这张图读不出来，换一张试试。');
+    }
+  };
+
+  const useTheme = (theme: Settings['theme']) => {
+    clearBackground();
+    setHasBg(false);
+    setSetting('theme', theme);
+  };
 
   return (
     <div className="me-page page-enter">
@@ -72,7 +109,7 @@ export default function Me() {
 
       <section className="profile-hero paper-card">
         <div className="profile-main">
-          <span className="avatar avatar-lg" style={{ background: state.profile.color }}>{initial}</span>
+          <Avatar name={state.profile.name} color={state.profile.color} size="lg" photo={avatarPhoto} />
           <div className="profile-copy">
             <h2>{state.profile.name || '小满'}</h2>
             <p>{state.profile.bio || '慢慢认识自己。'}</p>
@@ -134,18 +171,12 @@ export default function Me() {
           <div className="setting-row">
             <span>外观</span>
             <div className="segmented-control small icons">
-              {([['light', Sun, '浅色'], ['dark', Moon, '深色'], ['system', Monitor, '跟随系统']] as [Settings['theme'], typeof Sun, string][]).map(([value, Icon, label]) => (
-                <button key={value} className={state.settings.theme === value ? 'is-active' : ''} onClick={() => setSetting('theme', value)} aria-label={label} title={label}><Icon size={15} /></button>
+              {([['light', Sun, '浅色'], ['dark', Moon, '深色']] as [Settings['theme'], typeof Sun, string][]).map(([value, Icon, label]) => (
+                <button key={value} className={state.settings.theme === value && !hasBg ? 'is-active' : ''} onClick={() => useTheme(value)} aria-label={label} title={label}><Icon size={15} /></button>
               ))}
+              <button className={hasBg ? 'is-active' : ''} onClick={() => bgInput.current?.click()} aria-label="自选背景" title="自选背景"><ImageIcon size={15} /></button>
             </div>
-          </div>
-          <div className="setting-row">
-            <span>AI 模型</span>
-            <Link to="/model" className={`model-link-inline ${modelReady ? 'is-ready' : ''}`}>
-              <Bot size={15} />
-              {modelReady ? `${modelProvider.name} · ${modelConfig.model}` : '去配置'}
-              <ArrowRight size={14} />
-            </Link>
+            <input ref={bgInput} type="file" accept="image/*" hidden onChange={pickBackground} />
           </div>
         </section>
 
@@ -175,8 +206,13 @@ export default function Me() {
       <Modal open={editOpen} onClose={() => setEditOpen(false)} title="编辑资料">
         <div className="profile-edit">
           <div className="avatar-preview">
-            <span className="avatar avatar-lg" style={{ background: color }}>{(name || '我').trim().slice(0, 1)}</span>
-            <div><strong>头像颜色</strong><div className="color-swatches">{AVATAR_COLORS.map((c) => <button key={c} aria-label={`选择颜色 ${c}`} className={color === c ? 'is-active' : ''} style={{ background: c }} onClick={() => setColor(c)}>{color === c && <Check size={14} />}</button>)}</div></div>
+            <Avatar name={name} color={color} size="lg" photo={photoDraft} />
+            <div>
+              <strong>头像颜色</strong>
+              <div className="color-swatches">{AVATAR_COLORS.map((c) => <button key={c} aria-label={`选择颜色 ${c}`} className={color === c && !photoDraft ? 'is-active' : ''} style={{ background: c }} onClick={() => { setColor(c); setPhotoDraft(null); }}>{color === c && !photoDraft && <Check size={14} />}</button>)}</div>
+              <button className="btn btn-ghost btn-sm avatar-pick" onClick={() => avatarInput.current?.click()}><ImageIcon size={14} /> 选照片</button>
+              <input ref={avatarInput} type="file" accept="image/*" hidden onChange={pickAvatar} />
+            </div>
           </div>
           <label className="field-label">昵称 <span>{name.length}/12</span></label>
           <input className="text-input" value={name} maxLength={12} onChange={(e) => setName(e.target.value)} placeholder="怎么称呼你？" />

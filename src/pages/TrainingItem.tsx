@@ -94,9 +94,11 @@ export default function TrainingItem() {
               style={{ '--a': palette[0], '--b': palette[1], '--c': palette[2] } as CSSProperties}
             >
               <span className="scene-blob" aria-hidden="true" />
-              <span className="scene-num">{String(i + 1).padStart(2, '0')}</span>
-              {recommended && <span className="scene-recommend">推荐</span>}
-              <div className="scene-icon"><AssessmentGlyph id={item.key} kind={item.kind} size={29} /></div>
+              <div className="scene-media">
+                <img src={`/assets/scenes/${item.key}_${scene.key}.jpg`} alt="" loading="lazy" />
+                <span className="scene-num">{String(i + 1).padStart(2, '0')}</span>
+                {recommended && <span className="scene-recommend">推荐</span>}
+              </div>
               <div className="scene-copy">
                 <h3>{scene.name}</h3>
                 <p>{scene.hint}</p>

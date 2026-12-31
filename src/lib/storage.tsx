@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
+import { clearAvatarPhoto, loadAvatarPhoto, saveAvatarPhoto } from './avatar';
 import type {
   AppState,
   AssessmentRecord,
@@ -51,6 +52,8 @@ function loadState(): AppState {
 
 interface AppContextValue {
   state: AppState;
+  avatarPhoto: string | null;
+  setAvatarPhoto: (dataUrl: string | null) => boolean;
   addAssessment: (record: AssessmentRecord) => void;
   updateNote: (recordId: string, note: string) => void;
   saveAiInsight: (recordId: string, text: string) => void;
@@ -68,6 +71,17 @@ const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AppState>(loadState);
+  const [avatarPhoto, setAvatarPhotoState] = useState<string | null>(loadAvatarPhoto);
+
+  const setAvatarPhoto = useCallback((dataUrl: string | null) => {
+    if (dataUrl) {
+      if (!saveAvatarPhoto(dataUrl)) return false;
+    } else {
+      clearAvatarPhoto();
+    }
+    setAvatarPhotoState(dataUrl);
+    return true;
+  }, []);
 
   useEffect(() => {
     try {
@@ -134,6 +148,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const resetAll = useCallback(() => {
     setState(() => ({ ...DEFAULT_STATE, profile: { ...DEFAULT_STATE.profile }, settings: { ...DEFAULT_STATE.settings } }));
+    clearAvatarPhoto();
+    setAvatarPhotoState(null);
     if (typeof window !== 'undefined') {
       window.localStorage.removeItem(DRAFTS_KEY);
     }
@@ -142,6 +158,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const value = useMemo(
     () => ({
       state,
+      avatarPhoto,
+      setAvatarPhoto,
       addAssessment,
       updateNote,
       saveAiInsight,
@@ -154,7 +172,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       clearRecords,
       resetAll,
     }),
-    [state, addAssessment, updateNote, saveAiInsight, addPractice, addPaper, saveDaily, updateProfile, updateSettings, deleteRecord, clearRecords, resetAll]
+    [state, avatarPhoto, setAvatarPhoto, addAssessment, updateNote, saveAiInsight, addPractice, addPaper, saveDaily, updateProfile, updateSettings, deleteRecord, clearRecords, resetAll]
   );
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

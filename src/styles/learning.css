@@ -5,6 +5,8 @@
 .result-title-row h1 { margin: 0; font-family: var(--font-serif); font-size: 2.2rem; line-height: 1.3; letter-spacing: -0.02em; }
 .result-date { margin: 6px 0 0; color: var(--ink-3); font-size: 0.76rem; }
 .result-head-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; flex-shrink: 0; }
+.export-actions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.export-error { color: #b65e55; font-size: 0.72rem; }
 
 .result-hero {
   display: flex; align-items: center; justify-content: space-between; gap: 22px;
@@ -192,10 +194,10 @@
 .scene-card:hover { transform: translateY(-4px); box-shadow: 0 17px 30px rgba(44, 71, 52, 0.15); }
 .scene-card.is-recommended { box-shadow: 0 0 0 2px var(--sec), 0 14px 27px rgba(44, 71, 52, 0.13); }
 .scene-blob { position: absolute; right: -29px; bottom: -48px; width: 154px; height: 154px; border-radius: 50%; background: var(--c); opacity: 0.5; pointer-events: none; }
-.scene-num { position: relative; z-index: 1; color: var(--ink-3); font-family: var(--font-serif); font-size: 0.85rem; font-weight: 700; }
-.scene-recommend { position: absolute; z-index: 2; right: 13px; top: 12px; padding: 2px 7px; border-radius: 999px; background: var(--sec); color: #fffdf7; font-size: 0.61rem; font-weight: 600; }
-.scene-icon { position: relative; z-index: 1; width: 45px; height: 45px; display: grid; place-items: center; margin: 16px 0 11px; padding: 8px; border-radius: 15px; color: color-mix(in srgb, var(--sec) 66%, var(--ink)); background: color-mix(in srgb, var(--card) 67%, transparent); }
-.scene-icon img { width: 29px; height: 29px; object-fit: contain; }
+.scene-media { position: relative; z-index: 1; margin: 12px 0 11px; border-radius: 15px; overflow: hidden; aspect-ratio: 1 / 1; background: color-mix(in srgb, var(--card) 67%, transparent); }
+.scene-media img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.scene-media .scene-num { position: absolute; left: 9px; top: 9px; padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--card) 88%, transparent); color: var(--ink-2); font-family: var(--font-serif); font-size: 0.74rem; font-weight: 700; }
+.scene-media .scene-recommend { position: absolute; right: 9px; top: 9px; padding: 2px 7px; border-radius: 999px; background: var(--sec); color: #fffdf7; font-size: 0.61rem; font-weight: 600; }
 .scene-copy { position: relative; z-index: 1; }
 .scene-copy h3 { margin: 0 0 3px; font-family: var(--font-serif); font-size: 1.05rem; line-height: 1.4; }
 .scene-copy p { margin: 0; color: var(--ink-3); font-size: 0.72rem; line-height: 1.55; }

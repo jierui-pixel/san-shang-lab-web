@@ -246,20 +246,25 @@ function RecentRecords() {
   );
 }
 
-function QuickEntries() {
+function FeatureCards() {
+  const { state } = useApp();
+  const answered = !!state.daily[dayKey()];
   const items = [
-    { to: '/train', icon: Sparkles, title: '情境训练', desc: '在真实场景里练一练', tone: 'sage' },
-    { to: '/builder', icon: PenLine, title: '自主出题', desc: '按自己的范围组一张卷', tone: 'butter' },
-    { to: '/trend', icon: ArrowUpRight, title: '成长趋势', desc: '回看分数的变化', tone: 'sky' },
-    { to: '/daily', icon: Leaf, title: '每日一题', desc: '每天认识自己一点点', tone: 'rose' },
+    { to: '/trend', icon: ArrowUpRight, kicker: '成长趋势', title: '回看分数的变化', status: state.records.length ? `已有 ${state.records.length} 次测评记录` : '还没有测评记录', action: '查看趋势', tone: 'sky' },
+    { to: '/daily', icon: Leaf, kicker: '每日一题', title: '每天认识自己一点点', status: answered ? '今天已经作答' : '今天还没作答', action: '去作答', tone: 'rose' },
   ];
   return (
-    <div className="quick-grid">
-      {items.map(({ to, icon: Icon, title, desc, tone }) => (
-        <Link key={to} to={to} className={`quick-card tone-${tone}`}>
-          <span className="quick-icon"><Icon size={21} strokeWidth={1.8} /></span>
-          <span className="quick-copy"><strong>{title}</strong><small>{desc}</small></span>
-          <ArrowRight size={16} className="quick-arrow" />
+    <div className="dash-feature-grid">
+      {items.map(({ to, icon: Icon, kicker, title, status, action, tone }) => (
+        <Link key={to} to={to} className={`paper-card dash-feature-card tone-${tone}`}>
+          <header className="card-head">
+            <div><p className="section-kicker"><Icon size={15} /> {kicker}</p><h2>{title}</h2></div>
+            <span className="text-link">{action} <ArrowRight size={15} /></span>
+          </header>
+          <div className="dash-feature-body">
+            <span className="dash-feature-icon"><Icon size={26} strokeWidth={1.7} /></span>
+            <p>{status}</p>
+          </div>
         </Link>
       ))}
     </div>
@@ -288,7 +293,7 @@ export default function Dashboard() {
         <RecentRecords />
       </div>
 
-      <QuickEntries />
+      <FeatureCards />
     </div>
   );
 }
