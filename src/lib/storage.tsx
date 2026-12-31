@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { clearAvatarPhoto, loadAvatarPhoto, saveAvatarPhoto } from './avatar';
+import { normalizeSettings } from './appearance';
 import type {
   AppState,
   AssessmentRecord,
@@ -28,6 +29,13 @@ export const DEFAULT_STATE: AppState = {
   settings: {
     fontScale: 'standard',
     theme: 'light',
+    style: 'journal',
+    background: '',
+    bgTone: 'light',
+    bgOpacity: 100,
+    ink: '',
+    frame: '',
+    accent: '',
   },
 };
 
@@ -43,7 +51,7 @@ function loadState(): AppState {
       practice: Array.isArray(parsed.practice) ? parsed.practice : [],
       papers: Array.isArray(parsed.papers) ? parsed.papers : [],
       daily: parsed.daily && typeof parsed.daily === 'object' ? parsed.daily : {},
-      settings: { ...DEFAULT_STATE.settings, ...(parsed.settings || {}) },
+      settings: normalizeSettings(parsed.settings),
     };
   } catch {
     return DEFAULT_STATE;

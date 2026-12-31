@@ -1,25 +1,38 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
+  Bot,
   Check,
   Download,
   Eraser,
-  Image as ImageIcon,
+  ImagePlus,
+  Info,
   Leaf,
+  Monitor,
   Moon,
+  Palette,
   Pencil,
+  RotateCcw,
   ShieldCheck,
+  Sparkles,
   Sun,
   Trash2,
-  Type,
-  UserRound,
 } from 'lucide-react';
 import { Modal } from '../components/UI';
 import Avatar from '../components/Avatar';
 import { readAvatarFile } from '../lib/avatar';
-import { clearBackground, loadBackground, readBackgroundFile, setBackground } from '../lib/background';
+import {
+  ACCENT_PRESETS,
+  FRAME_PRESETS,
+  INK_PRESETS,
+  STYLES,
+  normalizeHex,
+  prepareBackground,
+  recommendFromDataUrl,
+  type PhotoPalette,
+} from '../lib/appearance';
 import { QUOTIENTS } from '../lib/data';
 import {
   currentStreak,
@@ -30,23 +43,130 @@ import {
   quotientCoverage,
 } from '../lib/helpers';
 import { useApp } from '../lib/storage';
-import type { QuotientResult, Settings } from '../lib/types';
+import { getModelProvider, isModelReady, useModelConfig } from '../lib/modelConfig';
+import type { QuotientResult, Settings, VisualStyle } from '../lib/types';
 
 const AVATAR_COLORS = ['#2a8a63', '#426fa9', '#b87328', '#7756b3', '#bb5d55', '#2e7f87'];
+type ColorFieldKey = 'ink' | 'frame' | 'accent';
+
+const PICKER_FALLBACK: Record<ColorFieldKey, string> = {
+  ink: '#14201B',
+  frame: '#D9C4A6',
+  accent: '#2F9E6B',
+};
+
+function ColorField({
+  label,
+  field,
+  value,
+  options,
+  onChange,
+  hint,
+  recommended,
+}: {
+  label: string;
+  field: ColorFieldKey;
+  value: string;
+  options: { name: string; color: string }[];
+  onChange: (field: ColorFieldKey, color: string) => void;
+  hint?: string;
+  recommended?: string;
+}) {
+  const [draft, setDraft] = useState(value);
+  useEffect(() => setDraft(value), [value]);
+
+  const commit = () => {
+    const hex = normalizeHex(draft);
+    if (hex) onChange(field, hex);
+    else setDraft(value);
+  };
+
+  return (
+    <div className="custom-field">
+      <div className="custom-field-head">
+        <span>{label}</span>
+        <div className="custom-field-tools">
+          <span className="custom-field-value">{value ? value.toUpperCase() : '跟随风格'}</span>
+          <input
+            className="custom-hex"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onBlur={commit}
+            onKeyDown={(e) => { if (e.key === 'Enter') commit(); }}
+            aria-label={`${label}色值`}
+            placeholder="#RRGGBB"
+            maxLength={7}
+          />
+          <label className="color-picker-wrap" title={`${label}调色盘`}>
+            <Palette size={14} />
+            <input
+              type="color"
+              value={value || PICKER_FALLBACK[field]}
+              onChange={(e) => onChange(field, e.target.value.toUpperCase())}
+              aria-label={`${label}调色盘`}
+            />
+          </label>
+        </div>
+      </div>
+      <div className="color-preset-row">
+        <button
+          type="button"
+          className={`color-dot is-auto ${!value ? 'is-active' : ''}`}
+          onClick={() => onChange(field, '')}
+          aria-label={`${label}跟随风格`}
+          title="跟随风格"
+        >
+          {!value && <Check size={13} />}
+        </button>
+        {recommended && (
+          <button
+            type="button"
+            className={`color-dot is-recommended ${value === recommended ? 'is-active' : ''}`}
+            style={{ background: recommended }}
+            onClick={() => onChange(field, recommended)}
+            aria-label={`${label}：照片推荐色 ${recommended}`}
+            title={`照片推荐色 ${recommended}`}
+          >
+            {value === recommended && <Check size={13} />}
+          </button>
+        )}
+        {options.map((item) => (
+          <button
+            key={item.color}
+            type="button"
+            className={`color-dot ${value === item.color ? 'is-active' : ''}`}
+            style={{ background: item.color }}
+            onClick={() => onChange(field, item.color)}
+            aria-label={`${label}：${item.name}`}
+            title={item.name}
+          >
+            {value === item.color && <Check size={13} />}
+          </button>
+        ))}
+      </div>
+      {hint && <span className="custom-field-hint">{hint}</span>}
+    </div>
+  );
+}
 
 export default function Me() {
   const { state, updateProfile, updateSettings, clearRecords, resetAll, avatarPhoto, setAvatarPhoto } = useApp();
+  const modelConfig = useModelConfig();
+  const modelReady = isModelReady(modelConfig);
+  const modelProvider = getModelProvider(modelConfig.provider);
   const [editOpen, setEditOpen] = useState(false);
   const [name, setName] = useState(state.profile.name);
   const [bio, setBio] = useState(state.profile.bio);
   const [color, setColor] = useState(state.profile.color);
   const [photoDraft, setPhotoDraft] = useState<string | null>(null);
-  const [hasBg, setHasBg] = useState(() => !!loadBackground());
-  const bgInput = useRef<HTMLInputElement>(null);
+  const [bgError, setBgError] = useState('');
+  const [palette, setPalette] = useState<PhotoPalette | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
   const avatarInput = useRef<HTMLInputElement>(null);
   const latest = latestQuotientRecords(state.records);
   const covered = quotientCoverage(state.records);
   const streak = currentStreak(state);
+  const s = state.settings;
 
   const openEditor = () => {
     setName(state.profile.name);
@@ -77,24 +197,60 @@ export default function Me() {
   };
 
   const setSetting = <K extends keyof Settings>(key: K, value: Settings[K]) => updateSettings({ [key]: value } as Partial<Settings>);
+  const setColorField = (field: ColorFieldKey, value: string) => updateSettings({ [field]: value });
 
-  const pickBackground = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  // 照片换过之后重新算一次推荐色，供「照片推荐色」色块和一键重新推荐使用
+  useEffect(() => {
+    let cancelled = false;
+    if (!s.background) {
+      setPalette(null);
+      return;
+    }
+    recommendFromDataUrl(s.background)
+      .then((p) => { if (!cancelled) setPalette(p); })
+      .catch(() => { if (!cancelled) setPalette(null); });
+    return () => { cancelled = true; };
+  }, [s.background]);
+
+  const applyPalette = (p: PhotoPalette) => {
+    setPalette(p);
+    updateSettings({
+      bgTone: p.tone,
+      bgOpacity: p.bgOpacity,
+      ink: p.ink,
+      frame: p.frame,
+      accent: p.accent,
+    });
+  };
+
+  const pickBackground = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files && e.target.files[0];
     e.target.value = '';
     if (!file) return;
     try {
-      const dataUrl = await readBackgroundFile(file);
-      if (setBackground(dataUrl)) setHasBg(true);
-      else window.alert('这张图太大，本机存不下，换一张小一点的吧。');
-    } catch {
-      window.alert('这张图读不出来，换一张试试。');
+      const { dataUrl, palette: suggested } = await prepareBackground(file);
+      updateSettings({ background: dataUrl });
+      applyPalette(suggested);
+      setBgError('');
+    } catch (err) {
+      setBgError(err instanceof Error ? err.message : '更换背景失败，请换一张图片');
     }
   };
 
-  const useTheme = (theme: Settings['theme']) => {
-    clearBackground();
-    setHasBg(false);
-    setSetting('theme', theme);
+  const reapplyPalette = async () => {
+    if (!s.background) return;
+    try {
+      applyPalette(await recommendFromDataUrl(s.background));
+      setBgError('');
+    } catch {
+      setBgError('照片主色读取失败');
+    }
+  };
+
+  const resetAppearance = () => {
+    updateSettings({ background: '', bgTone: 'light', bgOpacity: 100, ink: '', frame: '', accent: '' });
+    setPalette(null);
+    setBgError('');
   };
 
   return (
@@ -116,11 +272,9 @@ export default function Me() {
           </div>
         </div>
         <div className="profile-stats">
-          <div><strong>{state.records.length}</strong><span>次测评</span></div>
-          <i />
-          <div><strong>{covered}<small>/10</small></strong><span>商值覆盖</span></div>
-          <i />
-          <div><strong>{streak}</strong><span>连续练习</span></div>
+          <div className="profile-stat"><strong>{state.records.length}</strong><span>次测评</span></div>
+          <div className="profile-stat"><strong>{covered}<small>/10</small></strong><span>商值覆盖</span></div>
+          <div className="profile-stat"><strong>{streak}</strong><span>连续练习</span></div>
         </div>
         <span className="profile-leaf leaf-one" aria-hidden="true"><Leaf size={65} strokeWidth={0.9} /></span>
         <span className="profile-leaf leaf-two" aria-hidden="true"><Leaf size={42} strokeWidth={0.9} /></span>
@@ -157,29 +311,156 @@ export default function Me() {
         )}
       </section>
 
-      <div className="me-grid">
-        <section className="paper-card settings-card">
-          <header className="card-head"><div><p className="section-kicker"><Type size={15} /> 显示</p><h2>让眼睛舒服一点</h2></div></header>
+      {/* 页面设置：与小程序「显示设置」同步 */}
+      <section className="paper-card appearance-card">
+        <header className="card-head">
+          <div><p className="section-kicker"><Palette size={15} /> 页面设置</p><h2>把界面调成你喜欢的样子</h2></div>
+          <span className="appearance-head-badge"><Check size={13} /> 与小程序版同步</span>
+        </header>
+
+        <div className="style-picker" role="group" aria-label="视觉风格">
+          {STYLES.map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              className={`style-option ${s.style === item.key ? 'is-active' : ''}`}
+              aria-pressed={s.style === item.key}
+              onClick={() => setSetting('style', item.key as VisualStyle)}
+            >
+              <span className={`style-preview style-preview-${item.key === 'journal' ? 'journal' : 'custom'}`} aria-hidden="true" />
+              <span className="style-option-copy">
+                <strong>{item.name}</strong>
+                <small>{item.desc}</small>
+              </span>
+              {s.style === item.key && <span className="style-check" aria-hidden="true"><Check size={13} /></span>}
+            </button>
+          ))}
+        </div>
+
+        <div className="appearance-basic">
+          <div className="setting-row">
+            <span>外观</span>
+            <div className="segmented-control small icons">
+              {([['light', Sun, '浅色'], ['dark', Moon, '深色'], ['system', Monitor, '跟随系统']] as [Settings['theme'], typeof Sun, string][]).map(([value, Icon, label]) => (
+                <button key={value} className={s.theme === value ? 'is-active' : ''} onClick={() => setSetting('theme', value)} aria-label={label} title={label}><Icon size={15} /></button>
+              ))}
+            </div>
+          </div>
           <div className="setting-row">
             <span>字号</span>
             <div className="segmented-control small">
               {([['standard', '标准'], ['large', '大'], ['xlarge', '特大']] as [Settings['fontScale'], string][]).map(([value, label]) => (
-                <button key={value} className={state.settings.fontScale === value ? 'is-active' : ''} onClick={() => setSetting('fontScale', value)}>{label}</button>
+                <button key={value} className={s.fontScale === value ? 'is-active' : ''} onClick={() => setSetting('fontScale', value)}>{label}</button>
               ))}
             </div>
           </div>
-          <div className="setting-row">
-            <span>外观</span>
-            <div className="segmented-control small icons">
-              {([['light', Sun, '浅色'], ['dark', Moon, '深色']] as [Settings['theme'], typeof Sun, string][]).map(([value, Icon, label]) => (
-                <button key={value} className={state.settings.theme === value && !hasBg ? 'is-active' : ''} onClick={() => useTheme(value)} aria-label={label} title={label}><Icon size={15} /></button>
-              ))}
-              <button className={hasBg ? 'is-active' : ''} onClick={() => bgInput.current?.click()} aria-label="自选背景" title="自选背景"><ImageIcon size={15} /></button>
-            </div>
-            <input ref={bgInput} type="file" accept="image/*" hidden onChange={pickBackground} />
-          </div>
-        </section>
+        </div>
 
+        {s.style === 'custom' && (
+          <div className="custom-panel">
+            <div className="custom-panel-head">
+              <strong>自定义外观</strong>
+              <span>改动即时生效，仅保存在本机</span>
+            </div>
+            <div className="custom-panel-body">
+              <div className="custom-controls">
+                <div className="custom-field">
+                  <div className="custom-field-head">
+                    <span>自定义页面背景</span>
+                    <span className="bg-tone-tag">{s.bgTone === 'dark' ? '暗底 · 浅色字' : '亮底 · 深色字'}</span>
+                  </div>
+                  <div className="bg-upload-row">
+                    <span className="bg-thumb">
+                      {s.background ? <img src={s.background} alt="当前页面背景" /> : '默认'}
+                    </span>
+                    <button type="button" className="bg-upload-btn" onClick={() => fileRef.current?.click()}>
+                      <ImagePlus size={14} /> 更换背景
+                    </button>
+                    <button type="button" className="bg-clear-btn" onClick={() => setSetting('background', '')} disabled={!s.background}>
+                      恢复默认背景
+                    </button>
+                    <input ref={fileRef} type="file" accept="image/*" hidden onChange={pickBackground} aria-label="上传自定义背景图片" />
+                  </div>
+                  {bgError && <span className="custom-field-hint">{bgError}</span>}
+                  {palette && (
+                    <div className="photo-palette-bar">
+                      <span className="photo-palette-label">
+                        <Sparkles size={13} /> 照片主色 {palette.dominant} · 已自动推荐字色 / 框色 / 标签色 / 透明度，可自行修改
+                      </span>
+                      <div className="photo-palette-chips" aria-label="照片推荐配色">
+                        <i style={{ background: palette.ink }} title={`推荐字体色 ${palette.ink}`} />
+                        <i style={{ background: palette.frame }} title={`推荐框线色 ${palette.frame}`} />
+                        <i style={{ background: palette.accent }} title={`推荐标签色 ${palette.accent}`} />
+                        <button type="button" className="photo-palette-reset" onClick={reapplyPalette}>
+                          <RotateCcw size={12} /> 按照片重新推荐
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div className="custom-field">
+                  <div className="custom-field-head">
+                    <span>背景透明度</span>
+                    <span className="custom-field-value">{s.bgOpacity}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    className="opacity-slider"
+                    min={0}
+                    max={100}
+                    step={5}
+                    value={s.bgOpacity}
+                    onChange={(e) => setSetting('bgOpacity', Number(e.target.value))}
+                    aria-label="背景透明度"
+                  />
+                  <span className="custom-field-hint">100% 为原图，调低可让照片变淡、文字更清楚</span>
+                </div>
+
+                <ColorField label="自定义字体颜色" field="ink" value={s.ink} options={INK_PRESETS} onChange={setColorField} recommended={palette?.ink} />
+                <ColorField label="框线颜色" field="frame" value={s.frame} options={FRAME_PRESETS} onChange={setColorField} hint="卡片边框、分割线与控件外框会一起换色" recommended={palette?.frame} />
+                <ColorField label="标签与强调色" field="accent" value={s.accent} options={ACCENT_PRESETS} onChange={setColorField} recommended={palette?.accent} />
+              </div>
+
+              <aside className="appearance-preview" aria-label="外观实时预览">
+                <span className="appearance-preview-label"><Info size={13} /> 实时预览</span>
+                <div className="preview-sheet">
+                  <div className="preview-sheet-top">
+                    <strong>今日小记</strong>
+                    <span className="preview-chip">成长标签</span>
+                  </div>
+                  <div className="preview-frame-line" />
+                  <p>字体颜色、框线颜色和标签色会同步应用到全部页面。</p>
+                  <button type="button" className="preview-btn" tabIndex={-1}>继续记录 <ArrowRight size={13} /></button>
+                  <div className="preview-frame-line" />
+                  <div className="preview-ink-line"><Leaf size={13} /> 次级文字与描边会跟随主色自动调和</div>
+                </div>
+                <div className="custom-reset-row">
+                  <button type="button" className="custom-reset-btn" onClick={resetAppearance}>
+                    <RotateCcw size={13} /> 恢复默认外观
+                  </button>
+                </div>
+              </aside>
+            </div>
+
+            <div className="appearance-notice">
+              <Info size={14} />
+              <span>上传照片会自动提取主色，推荐匹配的字色、框色、标签色与背景透明度；这些都只是推荐，你随时可以手动改回。夜间模式不会覆盖你的风格与配色，只是整体调暗、降低刺眼感，照片背景会加一层暗色薄纱。</span>
+            </div>
+          </div>
+        )}
+
+        <div className="setting-row">
+          <span>AI 模型</span>
+          <Link to="/model" className={`model-link-inline ${modelReady ? 'is-ready' : ''}`}>
+            <Bot size={15} />
+            {modelReady ? `${modelProvider.name} · ${modelConfig.model}` : '去配置'}
+            <ArrowRight size={14} />
+          </Link>
+        </div>
+      </section>
+
+      <div className="me-grid is-single">
         <section className="paper-card data-card">
           <header className="card-head"><div><p className="section-kicker"><ShieldCheck size={15} /> 数据</p><h2>只属于你的成长档案</h2></div></header>
           <div className="data-actions">
@@ -210,7 +491,7 @@ export default function Me() {
             <div>
               <strong>头像颜色</strong>
               <div className="color-swatches">{AVATAR_COLORS.map((c) => <button key={c} aria-label={`选择颜色 ${c}`} className={color === c && !photoDraft ? 'is-active' : ''} style={{ background: c }} onClick={() => { setColor(c); setPhotoDraft(null); }}>{color === c && !photoDraft && <Check size={14} />}</button>)}</div>
-              <button className="btn btn-ghost btn-sm avatar-pick" onClick={() => avatarInput.current?.click()}><ImageIcon size={14} /> 选照片</button>
+              <button type="button" className="btn btn-ghost btn-sm avatar-pick" onClick={() => avatarInput.current?.click()}><ImagePlus size={14} /> 选照片</button>
               <input ref={avatarInput} type="file" accept="image/*" hidden onChange={pickAvatar} />
             </div>
           </div>

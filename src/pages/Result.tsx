@@ -175,6 +175,18 @@ function TraitView({ record, result }: { record: AssessmentRecord; result: Trait
           {result.tip && <div className="soft-note"><Lightbulb size={16} /><p>{result.tip}</p></div>}
           {result.styleNote && <p className="summary-copy small">{result.styleNote}</p>}
           {result.matchNote && <p className="summary-copy small">{result.matchNote}</p>}
+          {result.traits.length > 2 && (
+            <div className="summary-rank">
+              <span className="summary-rank-title">{result.traits.length} 个侧面 · 从高到低</span>
+              {[...result.traits].sort((a, b) => b.percent - a.percent).map((t) => (
+                <div className="summary-rank-row" key={t.key}>
+                  <span>{t.name}</span>
+                  <div className="summary-rank-bar"><i style={{ width: `${t.percent}%`, background: section.color }} /></div>
+                  <strong>{t.percent}</strong>
+                </div>
+              ))}
+            </div>
+          )}
         </section>
       </div>
 
@@ -252,8 +264,9 @@ function MbtiView({ record, result }: { record: AssessmentRecord; result: MbtiRe
   const section = SECTION_MAP.career;
 
   return (
-    <>
+    <div className="mbti-result mbti-hei">
       <section className="paper-card mbti-result-hero" style={{ '--sec': type?.color || section.color, '--sec-soft': type?.soft || section.soft } as CSSProperties}>
+        <div className="mbti-result-ghost" aria-hidden="true">{type?.groupName || ''}</div>
         <div className="mbti-result-identity">
           {type?.img && <img src={type.img} alt="" className="mbti-result-img" />}
           <div>
@@ -312,7 +325,7 @@ function MbtiView({ record, result }: { record: AssessmentRecord; result: MbtiRe
           </section>
         </div>
       )}
-    </>
+    </div>
   );
 }
 

@@ -168,6 +168,12 @@ export default function PracticeResult() {
           ) : (
             <p className="feedback-empty">这次还没有命中评分要点，看看参考思路再来一次。</p>
           )}
+          {evaluation.misses.length > 0 && (
+            <div className="soft-note feedback-next">
+              <Lightbulb size={16} />
+              <p>还有 {evaluation.misses.length} 个要点没写到，把它们补进回答里，再练一次会更稳。</p>
+            </div>
+          )}
         </section>
 
         <section className="paper-card feedback-card feedback-misses">

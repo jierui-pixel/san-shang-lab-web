@@ -10,10 +10,10 @@ export default function MbtiTypes() {
   const [group, setGroup] = useState<string>('all');
   const [selected, setSelected] = useState<MbtiType | null>(null);
   const groups = ['all', ...Object.keys(MBTI_GROUPS)];
-  const visible = group === 'all' ? MBTI_TYPES : MBTI_TYPES.filter((t) => t.group === group);
+  const activeGroups = group === 'all' ? Object.keys(MBTI_GROUPS) : [group];
 
   return (
-    <div className="types-page page-enter">
+    <div className="types-page mbti-hei page-enter">
       <nav className="crumbs">
         <Link to="/assess/assess/mbti"><ArrowLeft size={15} /> MBTI 测评</Link>
         <ArrowRight size={14} />
@@ -30,37 +30,51 @@ export default function MbtiTypes() {
           const info = g === 'all' ? null : MBTI_GROUPS[g];
           return (
             <button key={g} className={group === g ? 'is-active' : ''} onClick={() => setGroup(g)} role="tab" aria-selected={group === g}>
-              {g === 'all' ? '全部' : `${info?.name} ${g}`}
+              {g === 'all' ? '全部' : `${info?.label || info?.name || g}`}
             </button>
           );
         })}
       </div>
 
-      <div className="type-grid">
-        {visible.map((type) => (
-          <button
-            key={type.code}
-            className="type-card"
-            onClick={() => setSelected(type)}
-            style={{ '--type-color': type.color, '--type-soft': type.soft } as CSSProperties}
+      {activeGroups.map((key) => {
+        const info = MBTI_GROUPS[key];
+        const items = MBTI_TYPES.filter((t) => t.group === key);
+        return (
+          <section
+            key={key}
+            className="mbti-group"
+            style={{ '--group-color': info.color, '--group-soft': info.soft } as CSSProperties}
           >
-            <span className="type-card-art"><img src={type.img} alt="" /></span>
-            <span className="type-card-copy">
-              <span className="type-card-meta">{type.groupName} · {type.en}</span>
-              <strong>{type.code}</strong>
-              <span className="type-card-cn">{type.cn}</span>
-              <small>{type.tagline}</small>
-            </span>
-            <ArrowRight size={15} className="type-card-arrow" />
-          </button>
-        ))}
-      </div>
+            <div className="mbti-group-ghost" aria-hidden="true">{info.name}</div>
+            <div className="mbti-group-head">
+              <span className="mbti-group-label">{info.label}</span>
+              <span className="mbti-group-name">{info.name}</span>
+            </div>
+            <div className="mbti-group-grid">
+              {items.map((type) => (
+                <button
+                  key={type.code}
+                  className="mbti-card"
+                  onClick={() => setSelected(type)}
+                  style={{ '--type-color': type.color, '--type-soft': type.soft } as CSSProperties}
+                >
+                  <span className="mbti-card-figure"><img src={type.img} alt={type.cn} /></span>
+                  <span className="mbti-card-copy">
+                    <span className="mbti-card-row"><strong>{type.cn}</strong><em>{type.code}</em></span>
+                    <small>{type.tagline}</small>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </section>
+        );
+      })}
 
       <p className="disclaimer-line">人格类型描述的是偏好，不是能力高低；本页不是官方 MBTI 测评，也不用于招聘筛选或诊断。</p>
 
       <Modal open={!!selected} onClose={() => setSelected(null)} title={selected ? `${selected.code} · ${selected.cn}` : ''} width={560}>
         {selected && (
-          <div className="type-detail" style={{ '--type-color': selected.color, '--type-soft': selected.soft } as CSSProperties}>
+          <div className="type-detail mbti-hei" style={{ '--type-color': selected.color, '--type-soft': selected.soft } as CSSProperties}>
             <div className="type-detail-top">
               <img src={selected.img} alt="" />
               <div><p>{selected.groupName} · {selected.en}</p><h2>{selected.code}</h2><span>{selected.tagline}</span></div>

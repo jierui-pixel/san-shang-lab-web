@@ -55,8 +55,8 @@ function AssessCard({
     <Link to={`/assess/${kind}/${id}`} className="assess-card">
       <div className="assess-card-head">
         <span className="assess-emoji"><AssessmentGlyph id={id} kind={kind} size={27} /></span>
-        <span className="assess-code">{code}</span>
       </div>
+      <span className="assess-code">{code}</span>
       <div className="assess-card-copy">
         <h3>{name}</h3>
         <p>{tagline}</p>
@@ -86,6 +86,17 @@ function BuilderBanner() {
   );
 }
 
+const FORTUNE_GROUP_CODES: Record<string, string> = {
+  life: 'LIFE',
+  relation: 'RELA',
+  matter: 'MATT',
+  phase: 'PHAS',
+  form: 'FORM',
+  farm: 'FARM',
+  play: 'PLAY',
+  classic: 'CLAS',
+};
+
 function FortuneTeaser() {
   return (
     <section
@@ -102,19 +113,28 @@ function FortuneTeaser() {
         </div>
         <span className="section-count">{FORTUNE_ITEMS.length} 项</span>
       </header>
-      <div className="fortune-teaser">
-        <div className="fortune-teaser-groups">
-          {FORTUNE_GROUPS.map((group) => (
-            <Link key={group.key} to={`/fortune?group=${group.key}`} className="fortune-teaser-group">
-              <span className="fortune-teaser-icon"><FortuneGlyph group={group.key} size={19} /></span>
-              <span><strong>{group.name}</strong><small>{group.items.length} 项</small></span>
-              <ArrowRight size={14} />
-            </Link>
-          ))}
-        </div>
+      <div className="assess-grid fortune-grid">
+        {FORTUNE_GROUPS.map((group) => (
+          <Link key={group.key} to={`/fortune?group=${group.key}`} className="assess-card fortune-note-card">
+            <div className="assess-card-head">
+              <span className="assess-emoji"><FortuneGlyph group={group.key} size={27} /></span>
+            </div>
+            <span className="assess-code">{FORTUNE_GROUP_CODES[group.key] || group.key.toUpperCase()}</span>
+            <div className="assess-card-copy">
+              <h3>{group.name}</h3>
+              <p>{group.sub}</p>
+            </div>
+            <div className="assess-card-foot">
+              <span>{group.items.length} 项</span>
+              <span className="assess-go" aria-hidden="true"><ArrowRight size={16} /></span>
+            </div>
+          </Link>
+        ))}
+      </div>
+      <div className="fortune-teaser-foot">
         <Link to="/fortune" className="fortune-teaser-enter">
-          <span>进入占卜与术数</span>
-          <ArrowRight size={17} />
+          <span>进入全部占卜与术数</span>
+          <ArrowRight size={16} />
         </Link>
       </div>
     </section>

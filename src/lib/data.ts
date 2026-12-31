@@ -19,7 +19,7 @@ import type {
 export const QUOTIENTS = quotientJson as unknown as QuotientMeta[];
 export const ASSESSMENTS = assessmentJson as unknown as AssessmentMeta[];
 export const MBTI_TYPES = mbtiJson.types as unknown as MbtiType[];
-export const MBTI_GROUPS = mbtiJson.groups as Record<string, { key: string; name: string; color: string; soft: string }>;
+export const MBTI_GROUPS = mbtiJson.groups as Record<string, { key: string; label: string; name: string; color: string; soft: string }>;
 export const TRAINING_ITEMS = trainingJson.items as unknown as TrainingItem[];
 export const TRAINING_SECTIONS = trainingJson.sections as unknown as TrainingSectionMeta[];
 
