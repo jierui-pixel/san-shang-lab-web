@@ -65,6 +65,7 @@
   .dash-hero-grid { gap: 18px; }
   .orbit-wrap { height: 370px; max-width: 590px; }
   .training-recommend-card { min-height: 355px; }
+  .daily-card { min-height: 355px; }
   .record-visual-grid { grid-template-columns: 1fr; }
   .detail-action-wrap, .builder-summary-wrap { position: static; }
   .detail-action-card { display: flex; flex-direction: column; }
@@ -178,6 +179,8 @@
   .atlas-foot .text-link { font-size: 0.75rem; }
   .training-recommend-card { padding: 24px 19px 18px; }
   .recommend-body h3 { font-size: 1.02rem; }
+  .daily-card { padding: 24px 19px 18px; }
+  .daily-question { font-size: 1.23rem; margin: 20px 0; }
   .card-head h2 { font-size: 1.17rem; }
   .calendar-legend { gap: 8px; }
   .calendar-streak { margin-left: 0; flex-basis: 100%; }

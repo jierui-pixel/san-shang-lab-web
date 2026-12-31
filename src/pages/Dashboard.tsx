@@ -5,15 +5,17 @@ import {
   ArrowUpRight,
   BookOpenCheck,
   CalendarDays,
+  Check,
   ChevronDown,
   ClipboardList,
   Clock3,
   Feather,
   Leaf,
+  MessageCircleMore,
   PenLine,
   Sparkles,
 } from 'lucide-react';
-import { QUOTIENTS } from '../lib/data';
+import { QUOTIENTS, getQuotient } from '../lib/data';
 import {
   QUOTIENT_TRAINING,
   QuotientTrainingTrendBlock,
@@ -21,6 +23,8 @@ import {
 import {
   activityCounts,
   currentStreak,
+  dailyQuestionFor,
+  dayKey,
   displayRecordValue,
   greetingOf,
   latestQuotientRecords,
@@ -212,6 +216,66 @@ function OrbitMap() {
   );
 }
 
+function DailyCard() {
+  const { state, saveDaily } = useApp();
+  const date = dayKey();
+  const entry = dailyQuestionFor(date);
+  const answer = state.daily[date];
+  const qmeta = getQuotient(entry.quotientKey)!;
+  const sub = entry.question.sub || qmeta.subs[0]?.key;
+  const effective = answer ? (entry.question.reverse ? 6 - answer.value : answer.value) : 0;
+  const suggestion = answer ? qmeta.suggestions[sub]?.[effective >= 4 ? 'up' : 'low'] : '';
+
+  const submit = (value: number) => {
+    if (answer) return;
+    saveDaily(date, {
+      questionId: entry.question.id,
+      quotientKey: entry.quotientKey,
+      value,
+      ts: Date.now(),
+    });
+  };
+
+  return (
+    <section className={`daily-card paper-card ${answer ? 'is-answered' : ''}`}>
+      <div className="tape" aria-hidden="true" />
+      <header className="daily-head">
+        <div>
+          <p className="section-kicker"><span className="kicker-dot is-terracotta" /> 每日一题</p>
+          <h2>听听此刻的自己</h2>
+        </div>
+        <span className="daily-badge"><MessageCircleMore size={15} /> {qmeta.name} · {entry.subName}</span>
+      </header>
+      <blockquote className="daily-question">{entry.question.text}</blockquote>
+      <div className="daily-scale" role="group" aria-label="选择符合程度">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <button
+            key={n}
+            className={`scale-dot ${answer?.value === n ? 'is-selected' : ''}`}
+            onClick={() => submit(n)}
+            disabled={!!answer}
+            aria-label={`${n} 分`}
+          >
+            <span>{n}</span>
+            {answer?.value === n && <Check size={14} />}
+          </button>
+        ))}
+      </div>
+      <div className="scale-ends"><span>不太像我</span><span>很像我</span></div>
+      {answer ? (
+        <div className="daily-feedback">
+          <span className="done-check"><Check size={14} /></span>
+          <p>{suggestion || '今天的选择已经记下了。'}</p>
+        </div>
+      ) : (
+        <div className="daily-foot">
+          <Link to="/daily" className="text-link">单独作答 <ArrowRight size={14} /></Link>
+        </div>
+      )}
+    </section>
+  );
+}
+
 const MODE_LABEL: Record<string, string> = { talk: '说一说', think: '想一想', act: '做一做' };
 
 function TrainingRecommendCard() {
@@ -354,6 +418,8 @@ function RecentRecords() {
 
 function QuickEntries() {
   const items = [
+    { to: '/train', icon: Sparkles, title: '情境训练', desc: '在真实场景里练一练', tone: 'sage' },
+    { to: '/builder', icon: PenLine, title: '自主出题', desc: '按自己的范围组一张卷', tone: 'butter' },
     { to: '/trend', icon: ArrowUpRight, title: '成长趋势', desc: '回看分数的变化', tone: 'sky' },
     { to: '/daily', icon: Leaf, title: '每日一题', desc: '每天认识自己一点点', tone: 'rose' },
   ];
@@ -392,6 +458,7 @@ export default function Dashboard() {
       <div className="dash-lower-grid">
         <ActivityCalendar />
         <RecentRecords />
+        <DailyCard />
       </div>
     </div>
   );

@@ -33,11 +33,12 @@ assert.equal(await page.locator('.orbit-bubble').count(), 10, '十商星图应�
 assert.equal(await page.locator('.assess-card').count(), 0);
 assert.equal(await page.locator('.bottom-nav').isVisible(), false);
 assert.equal(await page.locator('h1').first().isVisible(), true);
-assert.equal(await page.locator('.quick-grid .quick-card').count(), 2, '首页快捷入口只保留成长趋势与每日一题');
+assert.equal(await page.locator('.quick-grid .quick-card').count(), 4, '首页快捷入口应包含情境训练、自主出题、成长趋势与每日一题');
 assert.match(await page.locator('.quick-grid').innerText(), /成长趋势/);
 assert.match(await page.locator('.quick-grid').innerText(), /每日一题/);
-assert.equal(await page.locator('.quick-grid a[href="/train"]').count(), 0, '快捷入口不应再有情境训练');
-assert.equal(await page.locator('.quick-grid a[href="/builder"]').count(), 0, '快捷入口不应再有自主出题');
+assert.equal(await page.locator('.quick-grid a[href="/train"]').count(), 1, '快捷入口应保留情境训练');
+assert.equal(await page.locator('.quick-grid a[href="/builder"]').count(), 1, '快捷入口应保留自主出题');
+assert.equal(await page.locator('.dash-lower-grid .daily-card .scale-dot').count(), 5, '首页每日一题答题卡应恢复');
 const quickBox = await page.locator('.quick-grid').boundingBox();
 const lowerBox = await page.locator('.dash-lower-grid').boundingBox();
 assert.ok(quickBox.y + quickBox.height <= lowerBox.y + 1, '两个长方形快捷入口应移到看板与练习日历之间');
