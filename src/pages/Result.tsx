@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
@@ -8,11 +8,9 @@ import {
   Bot,
   BookOpen,
   Check,
-  CheckCircle2,
   ChevronRight,
   Lightbulb,
   LoaderCircle,
-  NotebookPen,
   RotateCcw,
   Sparkles,
   Target,
@@ -345,7 +343,7 @@ function AiInsightCard({ record }: { record: AssessmentRecord }) {
       const text = await generateAssessmentInsight(record, config);
       saveAiInsight(record.id, text);
     } catch (err) {
-      setError(err instanceof AiError ? err.message : err instanceof Error ? err.message : 'AI 解读生成失败，请稍后再试。');
+      setError(err instanceof AiError ? err.message : err instanceof Error ? err.message : '智能解读生成失败，请稍后再试。');
     } finally {
       setLoading(false);
     }
@@ -357,8 +355,8 @@ function AiInsightCard({ record }: { record: AssessmentRecord }) {
         <div className="ai-title">
           <span className="ai-orb"><Sparkles size={20} /></span>
           <div>
-            <p className="section-kicker">AI 解读</p>
-            <h2>{insight ? '这份结果的另一种读法' : '让 AI 陪你多读一层'}</h2>
+            <p className="section-kicker">智能解读</p>
+            <h2>{insight ? '这份结果的另一种读法' : '让智能陪你多读一层'}</h2>
           </div>
         </div>
         {ready && <span className="ai-model-chip"><Bot size={14} /> {config.model}</span>}
@@ -382,7 +380,7 @@ function AiInsightCard({ record }: { record: AssessmentRecord }) {
           {ready ? (
             <button className="btn btn-ai" onClick={generate} disabled={loading}>
               {loading ? <LoaderCircle size={17} className="spin" /> : <Sparkles size={17} />}
-              {loading ? '正在生成解读…' : '生成 AI 解读'}
+              {loading ? '正在生成解读…' : '生成智能解读'}
             </button>
           ) : (
             <Link to="/model" className="btn btn-ai">去配置模型 <ArrowRight size={17} /></Link>
@@ -404,15 +402,8 @@ function AiInsightCard({ record }: { record: AssessmentRecord }) {
 
 export default function Result() {
   const { id } = useParams<{ id: string }>();
-  const { state, updateNote } = useApp();
+  const { state } = useApp();
   const record = state.records.find((r) => r.id === id);
-  const [note, setNote] = useState(record?.note || '');
-  const [noteSaved, setNoteSaved] = useState(false);
-
-  useEffect(() => {
-    setNote(record?.note || '');
-    setNoteSaved(false);
-  }, [id]);
 
   const bestNext = useMemo(() => {
     if (!record) return null;
@@ -469,26 +460,6 @@ export default function Result() {
       )}
 
       <AiInsightCard record={record} />
-
-      <section className="paper-card note-card">
-        <header className="note-head">
-          <div><p className="section-kicker"><NotebookPen size={15} /> 我的笔记</p><h2>给此刻的自己留一句话</h2></div>
-          <span className="note-count">{note.length} / 200</span>
-        </header>
-        <textarea
-          value={note}
-          onChange={(e) => { setNote(e.target.value.slice(0, 200)); setNoteSaved(false); }}
-          onBlur={() => { updateNote(record.id, note.slice(0, 200)); setNoteSaved(true); }}
-          maxLength={200}
-          rows={3}
-          placeholder="写下一个想记住的发现…"
-          aria-label="我的笔记"
-        />
-        <div className="note-foot">
-          <span>{noteSaved ? <><CheckCircle2 size={14} /> 已保存</> : '仅保存在这台设备'}</span>
-          <Link to="/records" className="text-link">查看全部记录 <ArrowRight size={14} /></Link>
-        </div>
-      </section>
 
       <div className="result-footer-nav">
         <Link to="/assess" className="btn btn-ghost"><BookOpen size={17} /> 探索其他测评</Link>

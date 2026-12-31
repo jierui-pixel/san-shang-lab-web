@@ -62,8 +62,22 @@ export interface AssessmentIntro {
   axes: IntroAxis[];
 }
 
+export interface BasisReference {
+  authors: string;
+  year: string;
+  title: string;
+  source: string;
+}
+
+export interface AssessmentBasis {
+  theory: string;
+  references: BasisReference[];
+  caveat: string;
+}
+
 export interface QuotientMeta {
   key: string;
+  basis?: AssessmentBasis;
   name: string;
   code: string;
   tagline: string;
@@ -88,6 +102,7 @@ export interface TraitMeta {
 
 export interface AssessmentMeta {
   id: string;
+  basis?: AssessmentBasis;
   section: Exclude<SectionKey, 'quotient'>;
   name: string;
   code: string;
@@ -319,6 +334,11 @@ export interface Profile {
   name: string;
   bio: string;
   color: string;
+  // 每日运势所需的出生信息：只保存在本机，用于按八字日主与今日干支推算
+  birthDate?: string;
+  birthTime?: string;
+  birthGender?: 'male' | 'female';
+  birthCity?: string;
 }
 
 export type VisualStyle = 'journal' | 'custom';

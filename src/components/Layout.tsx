@@ -36,7 +36,7 @@ function StreakNote() {
         <span>连续练习</span>
         <strong>{streak} <em>天</em></strong>
       </div>
-      <NavLink to="/daily" className="streak-link" aria-label="去做今日一题">今日一题 <span>→</span></NavLink>
+      <NavLink to="/daily" className="streak-link" aria-label="去看今日运势">今日运势 <span>→</span></NavLink>
     </div>
   );
 }
@@ -101,13 +101,13 @@ export function AppShell() {
   );
 }
 
-export function FocusShell({ children, title, onClose, eyebrow }: { children: React.ReactNode; title?: string; onClose?: () => void; eyebrow?: string }) {
+export function FocusShell({ children, title, onClose, eyebrow, className = '', style }: { children: React.ReactNode; title?: string; onClose?: () => void; eyebrow?: string; className?: string; style?: React.CSSProperties }) {
   const location = useLocation();
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [location.pathname]);
   return (
-    <div className="focus-shell">
+    <div className={`focus-shell ${className}`.trim()} style={style}>
       <header className="focus-header">
         <Brand />
         {title && <div className="focus-title">{eyebrow && <span>{eyebrow}</span>}<strong>{title}</strong></div>}

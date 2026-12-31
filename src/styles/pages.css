@@ -10,11 +10,13 @@
 .dash-hero-grid > .paper-card { margin-bottom: 0; }
 
 .atlas-card {
-  padding: 28px 30px 20px;
+  display: flex;
+  flex-direction: column;
+  padding: 26px 30px 20px;
   overflow: hidden;
   background:
-    radial-gradient(circle at 14% 18%, color-mix(in srgb, var(--brand) 12%, transparent) 0%, transparent 34%),
-    radial-gradient(circle at 88% 88%, color-mix(in srgb, var(--butter) 17%, transparent) 0%, transparent 32%),
+    radial-gradient(circle at 12% 12%, color-mix(in srgb, var(--butter) 16%, transparent) 0%, transparent 36%),
+    radial-gradient(circle at 90% 85%, color-mix(in srgb, var(--brand) 11%, transparent) 0%, transparent 34%),
     var(--card);
 }
 .atlas-card::before {
@@ -28,61 +30,128 @@
 }
 .atlas-head { position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; }
 .atlas-head h2 { font-size: 1.32rem; }
-.orbit-wrap { position: relative; width: 100%; max-width: 630px; height: 386px; margin: 2px auto 0; cursor: grab; user-select: none; touch-action: pan-y; }
-.orbit-bubble, .orbit-center { cursor: pointer; }
-.orbit-wrap.is-dragging, .orbit-wrap.is-dragging .orbit-bubble, .orbit-wrap.is-dragging .orbit-center { cursor: grabbing; }
-.orbit-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.orbit-lines ellipse { fill: none; stroke: var(--orbit-line); stroke-width: 1px; vector-effect: non-scaling-stroke; }
-.orbit-lines .orbit-inner { stroke-dasharray: 2 6; opacity: 0.52; }
-.orbit-glow { position: absolute; left: 50%; top: 50%; width: 190px; height: 190px; border-radius: 50%; transform: translate(-50%, -50%); background: radial-gradient(circle, color-mix(in srgb, var(--brand) 18%, transparent) 0%, transparent 70%); pointer-events: none; }
-.orbit-bubble {
-  position: absolute;
-  z-index: 2;
-  width: 76px;
-  padding: 7px 5px 6px;
+/* 手账板：带横线的软木板底色，卡片多时在板内滚动 */
+.scrap-board {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  max-height: 470px;
+  margin: 14px 0 10px;
+  padding: 3px;
   border-radius: 16px;
-  border: 1px solid var(--brand-line);
+  border: 1px dashed color-mix(in srgb, var(--line-strong) 82%, transparent);
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 27px, color-mix(in srgb, var(--line) 32%, transparent) 27px 28px),
+    color-mix(in srgb, var(--butter) 15%, color-mix(in srgb, var(--brand-soft) 32%, var(--card)));
+  box-shadow: inset 0 2px 7px rgba(78, 62, 40, 0.06);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+.scrap-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 17px 13px; padding: 17px 14px 11px; }
+.scrap-card {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 6px 6px 7px;
+  border-radius: 3px;
+  border: 1px solid color-mix(in srgb, var(--line-strong) 50%, var(--card));
   background: var(--card);
+  box-shadow: 0 7px 15px rgba(64, 50, 34, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  transform: rotate(var(--tilt));
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.scrap-card:hover { transform: rotate(0deg) translateY(-4px) scale(1.03); box-shadow: 0 14px 24px rgba(64, 50, 34, 0.22); z-index: 4; }
+.scrap-card:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+.scrap-pin {
+  position: absolute;
+  left: 50%;
+  top: -7px;
+  z-index: 3;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  border-radius: 50%;
+  box-shadow: 0 3px 5px rgba(40, 30, 20, 0.35), inset 0 2px 2px rgba(255, 255, 255, 0.65);
+}
+.scrap-pin::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 11px;
+  width: 2px;
+  height: 6px;
+  margin-left: -1px;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--pin-color) 60%, #1f1a14), transparent);
+  opacity: 0.55;
+}
+.pin-terracotta { --pin-color: #bf6244; background: radial-gradient(circle at 35% 30%, #f3b199, #bf6244 58%, #8d3f28); }
+.pin-sage { --pin-color: #4f8a6c; background: radial-gradient(circle at 35% 30%, #b9dfc9, #4f8a6c 58%, #326049); }
+.pin-sky { --pin-color: #5a82b8; background: radial-gradient(circle at 35% 30%, #bcd4f0, #5a82b8 58%, #3e5f8d); }
+.pin-butter { --pin-color: #c69a45; background: radial-gradient(circle at 35% 30%, #f2dfac, #c69a45 58%, #94702f); }
+.pin-plum { --pin-color: #8561b3; background: radial-gradient(circle at 35% 30%, #d6c3ef, #8561b3 58%, #5e4385); }
+.scrap-photo {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1px;
-  transform: translate(-50%, -50%);
-  box-shadow: 0 8px 19px rgba(50, 86, 61, 0.09);
-  animation: bubbleFloat 5.6s ease-in-out infinite;
-  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  justify-content: center;
+  gap: 3px;
+  min-height: 64px;
+  padding: 13px 4px 6px;
+  border-radius: 2px;
+  background: linear-gradient(155deg, color-mix(in srgb, var(--scrap-accent) 18%, var(--card)) 0%, color-mix(in srgb, var(--scrap-accent) 8%, var(--card)) 100%);
+  overflow: hidden;
 }
-@keyframes bubbleFloat {
-  0%, 100% { transform: translate(-50%, -50%) translateY(0); }
-  50% { transform: translate(-50%, -50%) translateY(-4px); }
-}
-.orbit-bubble:hover { animation-play-state: paused; z-index: 6; transform: translate(-50%, -50%) scale(1.08); box-shadow: 0 13px 26px rgba(50, 86, 61, 0.15); }
-.orbit-bubble-name { color: var(--ink-2); font-size: 0.71rem; line-height: 1.25; white-space: nowrap; }
-.orbit-bubble strong { color: var(--brand-deep); font-family: var(--font-serif); font-size: 1.08rem; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
-.orbit-bubble.is-blank { border-style: dashed; border-color: var(--line-strong); background: color-mix(in srgb, var(--card) 75%, transparent); box-shadow: none; }
-.orbit-bubble.is-blank .orbit-bubble-name { color: var(--ink-3); }
-.orbit-bubble.is-blank strong { color: var(--ink-3); font-family: var(--font-sans); font-size: 0.71rem; font-weight: 500; }
-.orbit-bubble.is-high { background: var(--accent-solid); border-color: var(--accent-solid); }
-.orbit-bubble.is-high .orbit-bubble-name, .orbit-bubble.is-high strong { color: #fffdf7; }
-.orbit-center {
+.scrap-photo::after {
+  content: "";
   position: absolute;
-  left: 50%; top: 50%;
-  transform: translate(-50%, -50%);
-  z-index: 3;
-  width: 124px; height: 124px;
-  border-radius: 50%;
-  border: 1px solid var(--brand-line);
-  background: var(--card);
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  box-shadow: 0 16px 32px rgba(47, 100, 73, 0.14), 0 0 0 8px color-mix(in srgb, var(--brand-soft) 66%, transparent);
-  transition: transform 0.22s ease, box-shadow 0.22s ease;
+  inset: 0;
+  background: linear-gradient(120deg, rgba(255, 255, 255, 0.24), transparent 44%);
+  pointer-events: none;
 }
-.orbit-center:hover { transform: translate(-50%, -50%) scale(1.04); box-shadow: 0 19px 36px rgba(47, 100, 73, 0.18), 0 0 0 8px color-mix(in srgb, var(--brand-soft) 85%, transparent); }
-.orbit-center span { color: var(--ink-3); font-size: 0.66rem; letter-spacing: 0.08em; }
-.orbit-center strong { color: var(--brand-deep); font-family: var(--font-serif); font-size: 2rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.orbit-center strong small { color: var(--ink-3); font-size: 0.85rem; font-weight: 500; margin-left: 1px; }
-.orbit-center em { color: var(--ink-3); font-style: normal; font-size: 0.64rem; }
-.atlas-foot { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px dashed var(--line); padding-top: 15px; margin-top: 2px; }
+.scrap-code {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--card) 72%, transparent);
+  color: color-mix(in srgb, var(--scrap-accent) 72%, var(--ink));
+  font-size: 0.52rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.scrap-value {
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: 1.22rem;
+  font-weight: 700;
+  line-height: 1.12;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.scrap-value small { margin-left: 1px; color: var(--ink-2); font-family: var(--font-sans); font-size: 0.55rem; font-weight: 500; }
+.scrap-value.is-text { font-size: 0.82rem; }
+.scrap-result-sub { max-width: 100%; overflow: hidden; color: var(--ink-2); font-size: 0.58rem; line-height: 1.25; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+.scrap-caption { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 5px 1px 0; }
+.scrap-caption strong { overflow: hidden; color: var(--ink); font-size: 0.64rem; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+.scrap-caption span { color: var(--ink-3); font-size: 0.54rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.scrap-empty { display: flex; align-items: center; justify-content: center; min-height: 300px; padding: 36px 16px; }
+.scrap-empty-note {
+  position: relative;
+  width: min(280px, 100%);
+  padding: 26px 20px 20px;
+  border-radius: 4px;
+  background: var(--card);
+  box-shadow: 0 9px 18px rgba(64, 50, 34, 0.16);
+  text-align: center;
+  transform: rotate(-1.4deg);
+}
+.scrap-empty-note strong { display: block; font-family: var(--font-serif); font-size: 1.06rem; }
+.scrap-empty-note p { margin: 8px 0 15px; color: var(--ink-3); font-size: 0.78rem; line-height: 1.65; }
+.atlas-foot { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px dashed var(--line); padding-top: 15px; margin-top: 4px; }
 .atlas-note { display: inline-flex; align-items: center; gap: 7px; color: var(--ink-3); font-size: 0.76rem; }
 
 .training-recommend-card {
@@ -160,6 +229,23 @@
 
 .dash-lower-grid { display: grid; grid-template-columns: 1fr 1fr 1.05fr; gap: 22px; margin-bottom: 22px; align-items: stretch; }
 .dash-lower-grid > .paper-card { margin-bottom: 0; }
+/* 练习日历：把水彩绿叶纸纹作为底图，叠加主题色蒙版保证日期文字清晰 */
+.activity-card {
+  overflow: hidden;
+  background-color: var(--card);
+  background-image:
+    linear-gradient(132deg, rgba(255, 252, 244, 0.64) 0%, rgba(248, 248, 240, 0.50) 48%, rgba(225, 240, 226, 0.58) 100%),
+    url('/assets/calendar-leaf-paper.webp');
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-position: center;
+}
+html[data-theme="dark"] .activity-card {
+  background-color: var(--card);
+  background-image:
+    linear-gradient(140deg, rgba(20, 34, 26, 0.93) 0%, rgba(22, 41, 31, 0.88) 50%, rgba(27, 52, 38, 0.84) 100%),
+    url('/assets/calendar-leaf-paper.webp');
+}
 .calendar-stat { display: flex; align-items: baseline; gap: 4px; flex-shrink: 0; }
 .calendar-stat strong { color: var(--brand); font-family: var(--font-serif); font-size: 1.75rem; line-height: 1; }
 .calendar-stat span { color: var(--ink-3); font-size: 0.7rem; }
@@ -311,8 +397,21 @@
 .detail-hero-main p { margin: 6px 0 0; color: var(--ink-2); font-size: 0.9rem; }
 .detail-watermark { position: absolute; right: 30px; top: 50%; transform: translateY(-50%); color: color-mix(in srgb, var(--sec) 56%, var(--ink)); opacity: 0.075; font-family: var(--font-serif); font-size: 6.7rem; font-weight: 700; line-height: 1; letter-spacing: -0.05em; pointer-events: none; white-space: nowrap; }
 .detail-layout { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 24px; align-items: start; }
-.detail-intro-card { margin-bottom: 17px; }
-.detail-intro-card .lead-text { margin: 12px 0 0; color: var(--ink-2); font-size: 0.94rem; line-height: 1.85; }
+.detail-intro-card { margin-bottom: 17px; padding: 21px 26px 22px; }
+.detail-intro-card .lead-text { margin: 8px 0 0; color: var(--ink-2); font-size: 0.94rem; line-height: 1.9; }
+/* 测评理论依据折叠卡：默认收起，展开后显示理论说明、参考文献与使用边界 */
+.basis-card { margin-bottom: 17px; padding: 0; overflow: hidden; }
+.basis-card summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 26px; cursor: pointer; list-style: none; }
+.basis-card summary::-webkit-details-marker { display: none; }
+.basis-card summary .section-kicker { margin: 0; }
+.basis-toggle { color: var(--ink-2); font-size: 0.72rem; white-space: nowrap; text-decoration: underline; text-underline-offset: 3px; }
+.basis-card[open] .basis-toggle { color: var(--ink-3); }
+.basis-body { padding: 0 26px 20px; border-top: 1px solid var(--line); }
+.basis-body > p { margin: 14px 0 0; color: var(--ink-2); font-size: 0.86rem; line-height: 1.85; }
+.basis-refs { margin: 10px 0 0; padding-left: 18px; color: var(--ink-3); font-size: 0.76rem; line-height: 1.75; }
+.basis-refs li { margin-bottom: 4px; word-break: break-word; }
+.basis-caveat { padding: 10px 12px; border-radius: 10px; background: var(--sec-soft); color: var(--ink-2) !important; font-size: 0.76rem !important; }
+.local-set-note { margin-top: 7px; }
 .dim-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 16px; }
 .dim-chips span { padding: 4px 11px; border-radius: 999px; color: color-mix(in srgb, var(--sec) 56%, var(--ink)); background: color-mix(in srgb, var(--sec) 9%, var(--card)); font-size: 0.76rem; font-weight: 500; }
 .last-result-card { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-bottom: 18px; padding: 19px 22px; transition: transform 0.18s ease; }
@@ -375,7 +474,7 @@
 .quiz-actions { display: flex; justify-content: space-between; gap: 10px; margin-top: auto; padding-top: 27px; }
 .quiz-save-state { display: flex; align-items: center; justify-content: center; gap: 4px; margin: 13px 0 0; color: var(--ink-3); font-size: 0.67rem; }
 
-.answer-sheet { position: sticky; top: 22px; padding: 19px 17px; border: 1px solid var(--line); border-radius: 22px; background: var(--card); box-shadow: var(--shadow-card); }
+.answer-sheet { position: sticky; top: 22px; padding: 19px 17px 16px; border: 1px solid var(--line); border-radius: 22px; background: var(--card); box-shadow: var(--shadow-card); }
 .answer-sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 13px; }
 .answer-sheet-head h2 { margin: 0; font-family: var(--font-serif); font-size: 1.45rem; line-height: 1.2; }
 .answer-sheet-head h2 span { color: var(--ink-3); font-family: var(--font-sans); font-size: 0.73rem; font-weight: 500; }
@@ -392,3 +491,104 @@
 .sheet-legend i.is-answered { border-color: transparent; background: var(--brand-soft); }
 .sheet-note { display: flex; align-items: flex-start; gap: 5px; margin: 12px 0 0; padding-top: 11px; border-top: 1px dashed var(--line); color: var(--ink-3); font-size: 0.65rem; line-height: 1.55; }
 .sheet-note svg { flex-shrink: 0; margin-top: 2px; }
+
+
+/* ═════════════════════════════
+   答题页动态换色（每 10 题一组）
+   由 Quiz / PaperRun 在 .quiz-theme-shell 上写入 --page-a/b/c、--group-* 变量
+   ═════════════════════════════ */
+.focus-shell.quiz-theme-shell {
+  background: linear-gradient(178deg, var(--page-a) 0%, var(--page-b) 46%, var(--page-c) 100%);
+  transition: background 0.45s ease;
+}
+.quiz-theme-shell .quiz-card {
+  background: color-mix(in srgb, var(--card) 90%, var(--group-tint));
+  border-color: var(--group-line);
+}
+.quiz-theme-shell .answer-sheet {
+  background: color-mix(in srgb, var(--card) 88%, var(--group-soft));
+  border-color: var(--group-line);
+}
+.quiz-theme-shell .quiz-group { color: var(--group-deep); }
+.quiz-theme-shell .progress-bar { background: var(--group-soft); }
+.quiz-theme-shell .likert-option,
+.quiz-theme-shell .binary-option { border-color: color-mix(in srgb, var(--group-line) 52%, var(--line)); }
+.quiz-theme-shell .likert-option:hover,
+.quiz-theme-shell .binary-option:hover { background: var(--group-tint); border-color: var(--group-line); }
+.quiz-theme-shell .likert-option.is-selected,
+.quiz-theme-shell .binary-option.is-selected {
+  color: var(--ink);
+  background: var(--group-tint);
+  border-color: var(--group-deep);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--group-deep) 15%, transparent);
+}
+.quiz-theme-shell .likert-option.is-selected .likert-number,
+.quiz-theme-shell .binary-option.is-selected .binary-key {
+  border-color: var(--group-deep);
+  background: var(--group-deep);
+  color: var(--group-deep-ink);
+}
+.quiz-theme-shell .likert-option.is-selected .likert-radio { border-color: var(--group-deep); }
+.quiz-theme-shell .likert-radio span { background: var(--group-deep); }
+.quiz-theme-shell .binary-check { color: var(--group-deep); }
+.quiz-theme-shell .sheet-ring { background: var(--group-soft); color: var(--group-deep); }
+.quiz-theme-shell .sheet-grid button:hover { border-color: var(--group-line); background: var(--group-tint); }
+.quiz-theme-shell .sheet-grid button.is-answered { border-color: transparent; background: var(--group-soft); color: var(--group-deep); }
+.quiz-theme-shell .sheet-grid button.is-current { border-color: var(--group-deep); box-shadow: 0 0 0 2px var(--group-deep); }
+.quiz-theme-shell .sheet-legend i.is-current { border-color: var(--group-deep); box-shadow: 0 0 0 1px var(--group-deep); }
+.quiz-theme-shell .sheet-legend i.is-answered { border-color: transparent; background: var(--group-soft); }
+
+.orbit-wrap { position: relative; width: 100%; max-width: 630px; height: 386px; margin: 2px auto 0; cursor: grab; user-select: none; touch-action: pan-y; }
+.orbit-bubble, .orbit-center { cursor: pointer; }
+.orbit-wrap.is-dragging, .orbit-wrap.is-dragging .orbit-bubble, .orbit-wrap.is-dragging .orbit-center { cursor: grabbing; }
+.orbit-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.orbit-lines ellipse { fill: none; stroke: var(--orbit-line); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.orbit-lines .orbit-inner { stroke-dasharray: 2 6; opacity: 0.52; }
+.orbit-glow { position: absolute; left: 50%; top: 50%; width: 190px; height: 190px; border-radius: 50%; transform: translate(-50%, -50%); background: radial-gradient(circle, color-mix(in srgb, var(--brand) 18%, transparent) 0%, transparent 70%); pointer-events: none; }
+.orbit-bubble {
+  position: absolute;
+  z-index: 2;
+  width: 76px;
+  padding: 7px 5px 6px;
+  border-radius: 16px;
+  border: 1px solid var(--brand-line);
+  background: var(--card);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 8px 19px rgba(50, 86, 61, 0.09);
+  animation: bubbleFloat 5.6s ease-in-out infinite;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+@keyframes bubbleFloat {
+  0%, 100% { transform: translate(-50%, -50%) translateY(0); }
+  50% { transform: translate(-50%, -50%) translateY(-4px); }
+}
+.orbit-bubble:hover { animation-play-state: paused; z-index: 6; transform: translate(-50%, -50%) scale(1.08); box-shadow: 0 13px 26px rgba(50, 86, 61, 0.15); }
+.orbit-bubble-name { color: var(--ink-2); font-size: 0.71rem; line-height: 1.25; white-space: nowrap; }
+.orbit-bubble strong { color: var(--brand-deep); font-family: var(--font-serif); font-size: 1.08rem; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.orbit-bubble.is-blank { border-style: dashed; border-color: var(--line-strong); background: color-mix(in srgb, var(--card) 75%, transparent); box-shadow: none; }
+.orbit-bubble.is-blank .orbit-bubble-name { color: var(--ink-3); }
+.orbit-bubble.is-blank strong { color: var(--ink-3); font-family: var(--font-sans); font-size: 0.71rem; font-weight: 500; }
+.orbit-bubble.is-high { background: var(--accent-solid); border-color: var(--accent-solid); }
+.orbit-bubble.is-high .orbit-bubble-name, .orbit-bubble.is-high strong { color: #fffdf7; }
+.orbit-center {
+  position: absolute;
+  left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 3;
+  width: 124px; height: 124px;
+  border-radius: 50%;
+  border: 1px solid var(--brand-line);
+  background: var(--card);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  box-shadow: 0 16px 32px rgba(47, 100, 73, 0.14), 0 0 0 8px color-mix(in srgb, var(--brand-soft) 66%, transparent);
+  transition: transform 0.22s ease, box-shadow 0.22s ease;
+}
+.orbit-center:hover { transform: translate(-50%, -50%) scale(1.04); box-shadow: 0 19px 36px rgba(47, 100, 73, 0.18), 0 0 0 8px color-mix(in srgb, var(--brand-soft) 85%, transparent); }
+.orbit-center span { color: var(--ink-3); font-size: 0.66rem; letter-spacing: 0.08em; }
+.orbit-center strong { color: var(--brand-deep); font-family: var(--font-serif); font-size: 2rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.orbit-center strong small { color: var(--ink-3); font-size: 0.85rem; font-weight: 500; margin-left: 1px; }
+.orbit-center em { color: var(--ink-3); font-style: normal; font-size: 0.64rem; }

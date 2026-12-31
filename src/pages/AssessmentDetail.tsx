@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import type { CSSProperties } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { AlertCircle, ArrowLeft, ArrowRight, Check, ChevronRight, Clock3, History, ListChecks, LoaderCircle, RotateCcw, Sparkles } from 'lucide-react';
+import { AlertCircle, ArrowLeft, ArrowRight, BookOpen, Check, ChevronRight, Clock3, History, ListChecks, LoaderCircle, RotateCcw, Sparkles } from 'lucide-react';
 import { AiError, generateAiQuestions } from '../lib/ai';
 import AssessmentGlyph from '../components/AssessmentGlyph';
-import { getAssessment, getQuotient, pickQuestions, planCount, SECTION_MAP } from '../lib/data';
+import { getAssessment, getQuotient, nextSetIndex, pickQuestions, planCount, SECTION_MAP } from '../lib/data';
 import { displayRecordValue, formatTime } from '../lib/helpers';
 import { isModelReady, useModelConfig } from '../lib/modelConfig';
 import { clearDraft, getDraft, saveDraft, useApp } from '../lib/storage';
@@ -58,7 +58,7 @@ export default function AssessmentDetail() {
   } as CSSProperties;
 
   const startNew = () => {
-    const setIndex = Math.floor(Math.random() * 3);
+    const setIndex = nextSetIndex(kind, id, 3);
     const picked = pickQuestions(kind, id, tier, setIndex);
     const next: QuizDraft = {
       key: draftKey,
@@ -84,7 +84,7 @@ export default function AssessmentDetail() {
   const startAiQuiz = async () => {
     if (aiGenerating) return;
     if (aiCount > 24) {
-      setAiError('AI 出题目前支持 24 题以内的档位，请切换为精简档。');
+      setAiError('智能出题目前支持 24 题以内的档位，请切换为精简档。');
       return;
     }
     if (!isModelReady(modelConfig)) {
@@ -110,7 +110,7 @@ export default function AssessmentDetail() {
       setDraft(next);
       navigate(`/quiz/${kind}/${id}`);
     } catch (err) {
-      setAiError(err instanceof AiError ? err.message : err instanceof Error ? err.message : 'AI 出题失败，请稍后再试，或先使用本地题库。');
+      setAiError(err instanceof AiError ? err.message : err instanceof Error ? err.message : '智能出题失败，请稍后再试，或先使用本地题库。');
     } finally {
       setAiGenerating(false);
     }
@@ -146,7 +146,6 @@ export default function AssessmentDetail() {
         <div className="detail-content">
           <section className="paper-card detail-intro-card">
             <p className="section-kicker"><Sparkles size={15} /> 测评介绍</p>
-            <h2>这项测评看什么</h2>
             <p className="lead-text">{intro.what}</p>
             {dims.length > 0 && (
               <div className="dim-chips">
@@ -154,6 +153,26 @@ export default function AssessmentDetail() {
               </div>
             )}
           </section>
+
+          {meta.basis && (
+            <details className="paper-card basis-card">
+              <summary>
+                <span className="section-kicker"><BookOpen size={15} /> 理论依据</span>
+                <span className="basis-toggle">查看文献来源</span>
+              </summary>
+              <div className="basis-body">
+                <p>{meta.basis.theory}</p>
+                <ol className="basis-refs">
+                  {meta.basis.references.map((ref, idx) => (
+                    <li key={idx}>
+                      {ref.authors} ({ref.year}). {ref.title}. <em>{ref.source}</em>.
+                    </li>
+                  ))}
+                </ol>
+                <p className="basis-caveat">说明：{meta.basis.caveat}</p>
+              </div>
+            </details>
+          )}
 
           {latest && (
             <Link to={`/result/${latest.id}`} className="paper-card last-result-card">
@@ -206,20 +225,23 @@ export default function AssessmentDetail() {
                 <button className="text-button reset-draft" onClick={clearAndStart}><RotateCcw size={14} /> 重新开始</button>
               </>
             ) : (
-              <button className="btn btn-primary btn-wide" onClick={startNew}>
-                {latest ? '再测一次' : '开始测评'} <ArrowRight size={17} />
-              </button>
+              <>
+                <button className="btn btn-primary btn-wide" onClick={startNew}>
+                  本地题库 <ArrowRight size={17} />
+                </button>
+                <p className="ai-new-note local-set-note">含 3 套平行题，每次随机更换一套</p>
+              </>
             )}
             {records.length > 0 && (
               <p className="times-note">已测 {records.length} 次，最近一次 {formatTime(latest!.ts)}</p>
             )}
             <div className="ai-new-block">
-              <div className="ai-new-rule"><span>让 AI 现场出题</span></div>
               <button type="button" className="btn btn-ai btn-wide" onClick={startAiQuiz} disabled={aiGenerating || aiCount > 24}>
                 {aiGenerating ? <LoaderCircle size={17} className="spin" /> : <Sparkles size={17} />}
-                {aiGenerating ? 'AI 正在出题…' : 'AI 出新题'}
+                {aiGenerating ? '正在生成新题…' : '智能新题'}
               </button>
-              {aiCount > 24 && <p className="ai-new-note">当前档位超过 24 题，切到精简档可用 AI 新题。</p>}
+              <p className="ai-new-note">智能新题模式测评结果更加准确</p>
+              {aiCount > 24 && <p className="ai-new-note">当前档位超过 24 题，切到精简档可用智能新题。</p>}
               {!isModelReady(modelConfig) && <p className="ai-new-note">还没配置模型？<Link to="/model">去配置</Link></p>}
               {aiError && <p className="ai-new-note is-error"><AlertCircle size={14} /> {aiError}</p>}
             </div>

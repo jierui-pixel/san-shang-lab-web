@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import type { CSSProperties } from 'react';
+import type { AssessmentRecord } from '../lib/types';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -7,19 +9,26 @@ import {
   CalendarDays,
   Check,
   ChevronDown,
-  ClipboardList,
   Clock3,
+  ClipboardList,
+  Compass,
   Feather,
+  Gem,
+  Hash,
   Leaf,
   MessageCircleMore,
+  Palette,
   PenLine,
+  ShieldAlert,
   Sparkles,
+  Type,
 } from 'lucide-react';
-import { QUOTIENTS, getQuotient } from '../lib/data';
+import { QUOTIENTS, getAssessment, getQuotient, mbtiTypeOf } from '../lib/data';
 import {
   QUOTIENT_TRAINING,
   QuotientTrainingTrendBlock,
 } from '../components/TrainingTrendBlock';
+import { birthFromProfile, computeDailyFortune, hasBirthInfo } from '../lib/dailyFortune';
 import {
   activityCounts,
   currentStreak,
@@ -35,6 +44,118 @@ import {
 } from '../lib/helpers';
 import { useApp } from '../lib/storage';
 
+// 手账卡片的轻微倾斜角度与图钉颜色循环，营造“随手钉在板子上”的手工感
+const SCRAP_TILTS = ['-1.8deg', '1.3deg', '-0.8deg', '1.9deg', '-1.2deg', '0.9deg'];
+const SCRAP_PINS = ['terracotta', 'sage', 'sky', 'butter', 'plum'];
+
+/** 从一条测评记录里抽出适合钉在手账上的主结果与副说明 */
+function scrapResultOf(record: AssessmentRecord) {
+  const result = record.result;
+  if (result.mode === 'quotient') {
+    return { main: String(result.overall), unit: '分', sub: result.level.label };
+  }
+  if (result.mode === 'mbti') {
+    const type = mbtiTypeOf(result.type);
+    return { main: result.type || '已测', unit: '', sub: type?.cn || '人格类型' };
+  }
+  if (result.mode === 'scale') {
+    return { main: result.level?.label || '已测', unit: '', sub: `得分 ${result.percent}%` };
+  }
+  const top = [...result.traits].sort((a, b) => b.percent - a.percent)[0];
+  return { main: top?.name || '已测', unit: '', sub: top ? `${top.label} · ${top.percent}%` : '已生成结果' };
+}
+
+/** 单张图钉照片卡：点击直接回到最近一次结果 */
+function ScrapCard({ record, index }: { record: AssessmentRecord; index: number }) {
+  const quotient = record.kind === 'quotient' ? getQuotient(record.assessmentId) : undefined;
+  const assess = record.kind === 'assess' ? getAssessment(record.assessmentId) : undefined;
+  const meta = quotient || assess;
+  // 商值元数据里带各自主题色；性格/学习/人际类测评按板块取色
+  const accent = (quotient?.intro as { color?: string } | undefined)?.color
+    || (record.section === 'career' ? '#426fa9' : record.section === 'study' ? '#b87328' : '#7756b3');
+  const { main, unit, sub } = scrapResultOf(record);
+  const isLongText = main.length > 4 && !/^\d+$/.test(main);
+  const date = new Date(record.ts);
+  const dateLabel = `${date.getMonth() + 1}.${String(date.getDate()).padStart(2, '0')}`;
+  const style = {
+    '--tilt': SCRAP_TILTS[index % SCRAP_TILTS.length],
+    '--scrap-accent': accent,
+  } as CSSProperties;
+
+  return (
+    <Link
+      to={`/result/${record.id}`}
+      className="scrap-card"
+      style={style}
+      aria-label={`${record.name}：${main}${unit}，${sub}，查看结果`}
+    >
+      <span className={`scrap-pin pin-${SCRAP_PINS[index % SCRAP_PINS.length]}`} aria-hidden="true" />
+      <div className="scrap-photo">
+        <span className="scrap-code">{record.code || meta?.code || '测评'}</span>
+        <strong className={`scrap-value ${isLongText ? 'is-text' : ''}`}>
+          {main}{unit && <small>{unit}</small>}
+        </strong>
+        <span className="scrap-result-sub">{sub}</span>
+      </div>
+      <div className="scrap-caption">
+        <strong>{record.name}</strong>
+        <span>{dateLabel}</span>
+      </div>
+    </Link>
+  );
+}
+
+/** 看板手账板：只钉上用户真正测过的项目，商值与性格/能力测评混排 */
+function ScrapbookBoard() {
+  const { state } = useApp();
+  // 同一个测评测过多次只保留最近一次，避免手账板被重复的旧记录堆满
+  const latestMap: Record<string, AssessmentRecord> = {};
+  state.records.forEach((record) => {
+    const key = `${record.kind}:${record.assessmentId}`;
+    if (!latestMap[key] || record.ts > latestMap[key].ts) latestMap[key] = record;
+  });
+  const pinned = Object.values(latestMap).sort((a, b) => b.ts - a.ts);
+
+  return (
+    <section className="paper-card atlas-card">
+      <header className="atlas-head">
+        <div>
+          <p className="section-kicker"><span className="kicker-dot" /> 我的自画像</p>
+          <h2>测评手账</h2>
+        </div>
+        <Link to="/records" className="soft-chip">已钉上 {pinned.length} 张 <ArrowUpRight size={14} /></Link>
+      </header>
+
+      <div className="scrap-board">
+        {pinned.length > 0 ? (
+          <div className="scrap-grid">
+            {pinned.map((record, index) => <ScrapCard key={record.id} record={record} index={index} />)}
+          </div>
+        ) : (
+          <div className="scrap-empty">
+            <div className="scrap-empty-note">
+              <span className="scrap-pin pin-terracotta" aria-hidden="true" />
+              <strong>这里还空着</strong>
+              <p>做过的每一项测评，都会变成一张照片钉在这里。</p>
+              <Link to="/assess" className="btn btn-primary btn-wide">去测第一项 <ArrowRight size={15} /></Link>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="atlas-foot">
+        <span className="atlas-note"><Feather size={15} /> 每一张图钉，都是一次认真了解自己</span>
+        <Link to="/assess" className="text-link">全部测评 <ArrowRight size={15} /></Link>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * 看板右侧的每日运势手账
+ * 出生信息统一在「我的 → 编辑资料」里维护并保存到本机状态，
+ * 这里只负责按当天日期自动读取资料、生成今日运势，不在卡片里修改信息。
+ */
 function OrbitBubble({
   name,
   value,
@@ -216,60 +337,84 @@ function OrbitMap() {
   );
 }
 
-function DailyCard() {
-  const { state, saveDaily } = useApp();
-  const date = dayKey();
-  const entry = dailyQuestionFor(date);
-  const answer = state.daily[date];
-  const qmeta = getQuotient(entry.quotientKey)!;
-  const sub = entry.question.sub || qmeta.subs[0]?.key;
-  const effective = answer ? (entry.question.reverse ? 6 - answer.value : answer.value) : 0;
-  const suggestion = answer ? qmeta.suggestions[sub]?.[effective >= 4 ? 'up' : 'low'] : '';
 
-  const submit = (value: number) => {
-    if (answer) return;
-    saveDaily(date, {
-      questionId: entry.question.id,
-      quotientKey: entry.quotientKey,
-      value,
-      ts: Date.now(),
-    });
-  };
+function DailyCard() {
+  const { state } = useApp();
+  const profile = state.profile;
+  // 资料里有完整出生信息时直接排盘，每天打开都会按当天日期重新生成
+  const ready = hasBirthInfo(profile);
+  const fortune = ready ? computeDailyFortune(new Date(), birthFromProfile(profile)) : null;
 
   return (
-    <section className={`daily-card paper-card ${answer ? 'is-answered' : ''}`}>
+    <section className="daily-card paper-card daily-fortune-card">
       <div className="tape" aria-hidden="true" />
       <header className="daily-head">
         <div>
-          <p className="section-kicker"><span className="kicker-dot is-terracotta" /> 每日一题</p>
-          <h2>听听此刻的自己</h2>
+          <p className="section-kicker"><span className="kicker-dot is-terracotta" /> 每日运势</p>
+          <h2>{fortune ? '今日运势手账' : '翻开今日手账'}</h2>
         </div>
-        <span className="daily-badge"><MessageCircleMore size={15} /> {qmeta.name} · {entry.subName}</span>
+        {fortune && (
+          <span className="daily-badge"><Sparkles size={14} /> {fortune.tone === '顺' ? '今日顺遂' : '今日求稳'}</span>
+        )}
       </header>
-      <blockquote className="daily-question">{entry.question.text}</blockquote>
-      <div className="daily-scale" role="group" aria-label="选择符合程度">
-        {[1, 2, 3, 4, 5].map((n) => (
-          <button
-            key={n}
-            className={`scale-dot ${answer?.value === n ? 'is-selected' : ''}`}
-            onClick={() => submit(n)}
-            disabled={!!answer}
-            aria-label={`${n} 分`}
-          >
-            <span>{n}</span>
-            {answer?.value === n && <Check size={14} />}
-          </button>
-        ))}
-      </div>
-      <div className="scale-ends"><span>不太像我</span><span>很像我</span></div>
-      {answer ? (
-        <div className="daily-feedback">
-          <span className="done-check"><Check size={14} /></span>
-          <p>{suggestion || '今天的选择已经记下了。'}</p>
-        </div>
+
+      {fortune ? (
+        <>
+          <div className="fortune-meta-line">
+            <span>{fortune.dateLabel}</span>
+            <i aria-hidden="true" />
+            <span>{fortune.dayPillar}日 · {fortune.buildGod}日</span>
+            <i aria-hidden="true" />
+            <span>{fortune.dayMaster}日主</span>
+          </div>
+
+          <blockquote className="fortune-quote">
+            <span className="fortune-label">今日寄语</span>
+            <p>{fortune.message}</p>
+          </blockquote>
+
+          <div className="fortune-warning">
+            <span className="fortune-warning-icon"><ShieldAlert size={16} /></span>
+            <div>
+              <span>避雷提醒</span>
+              <p>{fortune.warning}</p>
+            </div>
+          </div>
+
+          <div className="lucky-grid">
+            <div className="lucky-tag is-wide">
+              <span className="lucky-swatch" style={{ background: fortune.luckyColor.hex }} aria-hidden="true" />
+              <div><small><Palette size={12} /> 幸运色</small><strong>{fortune.luckyColor.name}</strong></div>
+            </div>
+            <div className="lucky-tag">
+              <span className="lucky-glyph is-number"><Hash size={13} /><b>{fortune.luckyNumber.value}</b></span>
+              <div><small>幸运数字</small><strong>{fortune.luckyNumber.note}</strong></div>
+            </div>
+            <div className="lucky-tag">
+              <span className="lucky-glyph"><Compass size={14} /></span>
+              <div><small>幸运方位</small><strong>{fortune.luckyDirection.value}</strong></div>
+            </div>
+            <div className="lucky-tag">
+              <span className="lucky-glyph is-letter"><b>{fortune.luckyLetter.value}</b></span>
+              <div><small><Type size={12} /> 幸运字母</small><strong>属{fortune.luckyLetter.element}</strong></div>
+            </div>
+            <div className="lucky-tag">
+              <span className="lucky-glyph"><Gem size={14} /></span>
+              <div><small>幸运饰品</small><strong>{fortune.luckyAccessory.name}</strong></div>
+            </div>
+          </div>
+
+          <div className="daily-foot fortune-foot">
+            <span className="fortune-auto-note"><Sparkles size={13} /> 每日自动生成</span>
+            <Link to="/daily" className="text-link">完整运势手账 <ArrowRight size={14} /></Link>
+          </div>
+        </>
       ) : (
-        <div className="daily-foot">
-          <Link to="/daily" className="text-link">单独作答 <ArrowRight size={14} /></Link>
+        <div className="fortune-locked">
+          <span className="fortune-locked-icon"><Sparkles size={20} /></span>
+          <strong>今日运势每天自动生成</strong>
+          <p>还差出生日期、时间和城市。到「我的 → 编辑资料」补全后，这里会自动排好今天的运势手账。</p>
+          <Link to="/me?edit=1" className="btn btn-primary btn-sm">去「我的」补全资料 <ArrowRight size={15} /></Link>
         </div>
       )}
     </section>
@@ -326,6 +471,7 @@ function TrainingRecommendCard() {
     </section>
   );
 }
+
 
 function ActivityCalendar() {
   const { state } = useApp();
@@ -427,7 +573,7 @@ function QuickEntries() {
     <div className="quick-grid">
       {items.map(({ to, icon: Icon, title, desc, tone }) => (
         <Link key={to} to={to} className={`quick-card tone-${tone}`}>
-          <span className="quick-icon"><Icon size={20} strokeWidth={1.8} /></span>
+          <span className="quick-icon"><Icon size={21} strokeWidth={1.8} /></span>
           <span className="quick-copy"><strong>{title}</strong><small>{desc}</small></span>
           <ArrowRight size={16} className="quick-arrow" />
         </Link>
@@ -449,17 +595,21 @@ export default function Dashboard() {
       </header>
 
       <div className="dash-hero-grid">
+        <ScrapbookBoard />
+        <DailyCard />
+      </div>
+
+      <div className="dash-hero-grid">
         <OrbitMap />
         <TrainingRecommendCard />
       </div>
 
-      <QuickEntries />
-
       <div className="dash-lower-grid">
         <ActivityCalendar />
         <RecentRecords />
-        <DailyCard />
       </div>
+
+      <QuickEntries />
     </div>
   );
 }

@@ -70,17 +70,17 @@ try {
 
   // 2. 完成智商测评，生成 AI 解读
   await go('/assess/quotient/iq');
-  await page.getByRole('button', { name: /开始测评/ }).click();
+  await page.getByRole('button', { name: /本地题库/ }).click();
   await page.waitForURL('**/quiz/quotient/iq');
   await page.locator('.likert-option').first().waitFor({ state: 'visible' });
   for (let i = 0; i < 12; i += 1) {
     await page.locator('.likert-option').last().click();
-    if (i < 11) await page.getByRole('button', { name: /下一题/ }).click();
+    if (i < 11) await page.waitForFunction((n) => document.querySelector('.quiz-count strong')?.textContent?.trim() === n, String(i + 2).padStart(2, '0'));
     else await page.getByRole('button', { name: /提交并查看结果/ }).click();
   }
   await page.waitForURL('**/result/**');
   await page.locator('.ai-insight-card').waitFor({ state: 'visible' });
-  await page.getByRole('button', { name: /生成 AI 解读/ }).click();
+  await page.getByRole('button', { name: /生成智能解读/ }).click();
   await page.locator('.ai-insight-card .ai-text').waitFor({ state: 'visible', timeout: 15000 });
   assert.match(await page.locator('.ai-insight-card .ai-text').innerText(), /这次自评/);
   assert.ok((await state()).records[0].aiInsight?.length > 20);
@@ -91,7 +91,7 @@ try {
 
   // 3. AI 现场出新题（智商，12 题）
   await go('/assess/quotient/eq');
-  await page.getByRole('button', { name: /AI 出新题/ }).click();
+  await page.getByRole('button', { name: /智能新题/ }).click();
   await page.waitForURL('**/quiz/quotient/eq', { timeout: 15000 });
   await page.locator('.likert-option').first().waitFor({ state: 'visible' });
   const aiDraft = await page.evaluate(() => {
@@ -102,7 +102,7 @@ try {
   assert.ok(aiDraft.questions.every((q) => q.id.startsWith('ai_')));
   for (let i = 0; i < 12; i += 1) {
     await page.locator('.likert-option').nth(2).click();
-    if (i < 11) await page.getByRole('button', { name: /下一题/ }).click();
+    if (i < 11) await page.waitForFunction((n) => document.querySelector('.quiz-count strong')?.textContent?.trim() === n, String(i + 2).padStart(2, '0'));
     else await page.getByRole('button', { name: /提交并查看结果/ }).click();
   }
   await page.waitForURL('**/result/**');
@@ -119,7 +119,7 @@ try {
   await page.locator('#practice-answer').fill(answer);
   await page.getByRole('button', { name: /看看我的回答/ }).click();
   await page.waitForURL('**/practice-result/**');
-  await page.getByRole('button', { name: /生成 AI 点评/ }).click();
+  await page.getByRole('button', { name: /生成智能点评/ }).click();
   await page.locator('.ai-review-card .ai-text').waitFor({ state: 'visible', timeout: 15000 });
   assert.match(await page.locator('.ai-review-card .ai-text').innerText(), /还可以补上/);
   assert.ok((await state()).practice[0].aiReview?.length > 20);
@@ -128,11 +128,11 @@ try {
 
   // 5. MBTI AI 新题：二选一结构
   await go('/assess/assess/mbti');
-  await page.getByRole('button', { name: /AI 出新题/ }).click();
+  await page.getByRole('button', { name: /智能新题/ }).click();
   await page.waitForURL('**/quiz/assess/mbti', { timeout: 20000 });
   await page.locator('.binary-options').waitFor({ state: 'visible' });
   assert.equal(await page.locator('.binary-option').count(), 2);
-  assert.match(await page.locator('.quiz-question').innerText(), /AI 测试情境/);
+  assert.match(await page.locator('.quiz-question').innerText(), /智能测试情境/);
   console.log('✓ MBTI 的 AI 新题保持二选一题型');
 
   // 6. 设置页同步显示已配置状态

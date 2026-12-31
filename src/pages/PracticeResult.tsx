@@ -35,7 +35,7 @@ function AiReviewCard({ record }: { record: PracticeRecord }) {
       const text = await generatePracticeReview(record, config);
       saveAiInsight(record.id, text);
     } catch (err) {
-      setError(err instanceof AiError ? err.message : err instanceof Error ? err.message : 'AI 点评生成失败，请稍后再试。');
+      setError(err instanceof AiError ? err.message : err instanceof Error ? err.message : '智能点评生成失败，请稍后再试。');
     } finally {
       setLoading(false);
     }
@@ -47,8 +47,8 @@ function AiReviewCard({ record }: { record: PracticeRecord }) {
         <div className="ai-title">
           <span className="ai-orb warm"><Sparkles size={20} /></span>
           <div>
-            <p className="section-kicker">AI 点评</p>
-            <h2>{review ? '再听听教练怎么说' : '让 AI 教练点评这段回答'}</h2>
+            <p className="section-kicker">智能点评</p>
+            <h2>{review ? '再听听教练怎么说' : '让智能教练点评这段回答'}</h2>
           </div>
         </div>
         {ready && <span className="ai-model-chip"><Bot size={14} /> {config.model}</span>}
@@ -68,11 +68,11 @@ function AiReviewCard({ record }: { record: PracticeRecord }) {
         </>
       ) : (
         <div className="ai-empty">
-          <p>{ready ? '把你的回答交给模型，得到一条更具体的表达建议。' : '配置你自己的模型后，可以让 AI 点评这段回答。'}</p>
+          <p>{ready ? '把你的回答交给模型，得到一条更具体的表达建议。' : '配置你自己的模型后，可以让智能点评这段回答。'}</p>
           {ready ? (
             <button className="btn btn-ai" onClick={generate} disabled={loading}>
               {loading ? <LoaderCircle size={17} className="spin" /> : <Sparkles size={17} />}
-              {loading ? '正在点评…' : '生成 AI 点评'}
+              {loading ? '正在点评…' : '生成智能点评'}
             </button>
           ) : (
             <Link to="/model" className="btn btn-ai">去配置模型 <ArrowRight size={17} /></Link>

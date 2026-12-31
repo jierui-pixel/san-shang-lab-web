@@ -25,8 +25,8 @@
 .result-hero > .score-ring { position: relative; z-index: 1; margin-right: 8px; }
 
 .result-two-col { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 21px; align-items: stretch; }
-.result-two-col > .paper-card { margin-bottom: 20px; }
-.chart-card { display: flex; flex-direction: column; padding-bottom: 17px; }
+.result-two-col > .paper-card { display: flex; flex-direction: column; margin-bottom: 20px; }
+.chart-card { padding-bottom: 17px; }
 .chart-card .radar-chart { margin: -4px auto 0; }
 .chart-card .line-chart { margin-top: 2px; }
 .result-two-col .chart-card .radar-chart, .result-two-col .chart-card .line-chart { margin-top: auto; margin-bottom: auto; }
@@ -74,7 +74,9 @@
 .result-summary { max-width: 610px; margin: 10px 0 0; color: var(--ink-2); font-size: 0.84rem; line-height: 1.8; }
 .summary-copy { margin: 0 0 11px; color: var(--ink-2); font-size: 0.9rem; line-height: 1.85; }
 .summary-copy.small { margin-top: 10px; color: var(--ink-3); font-size: 0.8rem; line-height: 1.75; }
-.scale-summary-card .text-link, .mbti-desc-card .text-link { margin-top: auto; padding-top: 8px; }
+.scale-summary-card .text-link, .mbti-desc-card .text-link { margin-top: 8px; }
+/* MBTI 左右两张卡等高时，左侧“看看其他类型”贴底对齐 */
+.mbti-desc-card .text-link { margin-top: auto; padding-top: 8px; align-self: flex-start; }
 .traits-card { padding-bottom: 8px; }
 .trait-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
 .trait-item { padding: 15px 15px 13px; border: 1px solid var(--line); border-radius: 16px; background: color-mix(in srgb, var(--card) 92%, var(--bg)); }
@@ -129,16 +131,6 @@
 .mini-feature-card li::marker { color: var(--brand); }
 .mini-feature-card p { margin: 0; color: var(--ink-2); font-size: 0.82rem; line-height: 1.8; }
 
-.note-card { margin-top: 0; }
-.note-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; margin-bottom: 12px; }
-.note-head h2 { font-size: 1.13rem; }
-.note-count { color: var(--ink-3); font-size: 0.72rem; white-space: nowrap; padding-top: 3px; }
-.note-card textarea { display: block; width: 100%; min-height: 94px; resize: vertical; padding: 13px 15px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); color: var(--ink); font-size: 0.9rem; line-height: 1.75; outline: 0; transition: border-color 0.18s ease, box-shadow 0.18s ease; }
-.note-card textarea::placeholder { color: var(--ink-3); opacity: 0.7; }
-.note-card textarea:focus { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
-.note-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 9px; color: var(--ink-3); font-size: 0.69rem; }
-.note-foot > span { display: inline-flex; align-items: center; gap: 4px; }
-.note-foot .text-link { font-size: 0.75rem; }
 .result-footer-nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 3px 0 18px; }
 
 /* ═════════════════════════════

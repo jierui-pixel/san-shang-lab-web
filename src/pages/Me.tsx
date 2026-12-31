@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowRight,
   Bot,
@@ -34,6 +34,7 @@ import {
   type PhotoPalette,
 } from '../lib/appearance';
 import { QUOTIENTS } from '../lib/data';
+import { FORTUNE_CITIES } from '../lib/dailyFortune';
 import {
   currentStreak,
   dayKey,
@@ -154,10 +155,18 @@ export default function Me() {
   const modelConfig = useModelConfig();
   const modelReady = isModelReady(modelConfig);
   const modelProvider = getModelProvider(modelConfig.provider);
-  const [editOpen, setEditOpen] = useState(false);
+  // 每日运势引导过来的链接带 ?edit=1，打开页面就直接展开编辑资料弹窗
+  const [params] = useSearchParams();
+  const [editOpen, setEditOpen] = useState(params.get('edit') === '1');
+  const [savedTip, setSavedTip] = useState(false);
   const [name, setName] = useState(state.profile.name);
   const [bio, setBio] = useState(state.profile.bio);
   const [color, setColor] = useState(state.profile.color);
+  // 每日运势所需的出生信息：和昵称、头像色一起保存在 profile 里，用户不用在每日运势页面重复填写
+  const [birthDate, setBirthDate] = useState(state.profile.birthDate || '');
+  const [birthTime, setBirthTime] = useState(state.profile.birthTime || '12:00');
+  const [birthGender, setBirthGender] = useState<'male' | 'female'>(state.profile.birthGender || 'female');
+  const [birthCity, setBirthCity] = useState(state.profile.birthCity || '成都');
   const [photoDraft, setPhotoDraft] = useState<string | null>(null);
   const [bgError, setBgError] = useState('');
   const [palette, setPalette] = useState<PhotoPalette | null>(null);
@@ -172,17 +181,33 @@ export default function Me() {
     setName(state.profile.name);
     setBio(state.profile.bio);
     setColor(state.profile.color);
+    setBirthDate(state.profile.birthDate || '');
+    setBirthTime(state.profile.birthTime || '12:00');
+    setBirthGender(state.profile.birthGender || 'female');
+    setBirthCity(state.profile.birthCity || '成都');
     setPhotoDraft(avatarPhoto);
     setEditOpen(true);
   };
 
+  /** 保存资料：昵称头像与出生信息一起写入本机状态，每日运势会自动读取并生成 */
   const saveProfile = () => {
     if (photoDraft !== avatarPhoto && !setAvatarPhoto(photoDraft)) {
       window.alert('这张图太大，本机存不下，换一张小一点的吧。');
       return;
     }
-    updateProfile({ name: name.trim() || '小满', bio: bio.trim(), color });
+    updateProfile({
+      name: name.trim() || '小满',
+      bio: bio.trim(),
+      color,
+      birthDate,
+      birthTime: birthTime || '12:00',
+      birthGender,
+      birthCity,
+    });
     setEditOpen(false);
+    // 保存成功后给一个短暂提示，避免看起来像“点了没反应”
+    setSavedTip(true);
+    window.setTimeout(() => setSavedTip(false), 2200);
   };
 
   const pickAvatar = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -451,7 +476,7 @@ export default function Me() {
         )}
 
         <div className="setting-row">
-          <span>AI 模型</span>
+          <span>智能模型</span>
           <Link to="/model" className={`model-link-inline ${modelReady ? 'is-ready' : ''}`}>
             <Bot size={15} />
             {modelReady ? `${modelProvider.name} · ${modelConfig.model}` : '去配置'}
@@ -484,7 +509,17 @@ export default function Me() {
         <span>网页版 1.0</span>
       </footer>
 
-      <Modal open={editOpen} onClose={() => setEditOpen(false)} title="编辑资料">
+      <Modal
+        open={editOpen}
+        onClose={() => setEditOpen(false)}
+        title="编辑资料"
+        footer={
+          <div className="modal-actions">
+            <button className="btn btn-ghost" onClick={() => setEditOpen(false)}>取消</button>
+            <button className="btn btn-primary" onClick={saveProfile}>保存资料 <Check size={16} /></button>
+          </div>
+        }
+      >
         <div className="profile-edit">
           <div className="avatar-preview">
             <Avatar name={name} color={color} size="lg" photo={photoDraft} />
@@ -499,12 +534,39 @@ export default function Me() {
           <input className="text-input" value={name} maxLength={12} onChange={(e) => setName(e.target.value)} placeholder="怎么称呼你？" />
           <label className="field-label">一句话介绍 <span>{bio.length}/30</span></label>
           <textarea className="text-input" value={bio} maxLength={30} rows={2} onChange={(e) => setBio(e.target.value)} placeholder="此刻想对自己说的话" />
-          <div className="modal-actions">
-            <button className="btn btn-ghost" onClick={() => setEditOpen(false)}>取消</button>
-            <button className="btn btn-primary" onClick={saveProfile}>保存 <Check size={16} /></button>
+          <div className="profile-birth-block">
+            <div className="profile-birth-head">
+              <strong>出生信息</strong>
+              <span>用于每日运势自动排盘，只保存在本机</span>
+            </div>
+            <div className="fortune-birth-grid">
+              <label className="fortune-birth-field is-wide">
+                <span>出生日期</span>
+                <input type="date" value={birthDate} min="1900-01-01" max="2100-12-31" onChange={(e) => setBirthDate(e.target.value)} />
+              </label>
+              <label className="fortune-birth-field">
+                <span>出生时间</span>
+                <input type="time" value={birthTime} onChange={(e) => setBirthTime(e.target.value)} />
+              </label>
+              <label className="fortune-birth-field">
+                <span>性别</span>
+                <select value={birthGender} onChange={(e) => setBirthGender(e.target.value as 'male' | 'female')}>
+                  <option value="female">女</option>
+                  <option value="male">男</option>
+                </select>
+              </label>
+              <label className="fortune-birth-field is-wide">
+                <span>出生城市</span>
+                <select value={birthCity} onChange={(e) => setBirthCity(e.target.value)}>
+                  {FORTUNE_CITIES.map((item) => <option key={item.name} value={item.name}>{item.name}</option>)}
+                </select>
+              </label>
+            </div>
+            <p className="profile-birth-note">时辰不确定可先按 12:00；保存后看板与每日运势页每天自动生成当天手账。</p>
           </div>
         </div>
       </Modal>
+      {savedTip && <div className="profile-save-toast" role="status"><Check size={15} /> 资料已保存</div>}
     </div>
   );
 }

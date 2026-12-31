@@ -159,9 +159,9 @@ export default function ModelConfigPage() {
   return (
     <div className="model-page page-enter">
       <PageIntro
-        kicker="AI 设置"
+        kicker="智能设置"
         title="模型配置"
-        description="填你自己的模型 Key，在测评和训练里使用 AI。"
+        description="填你自己的模型 Key，在测评和训练里使用智能解读与点评。"
         action={<Link to="/me" className="btn btn-ghost btn-sm"><ArrowLeft size={16} /> 返回我的</Link>}
       />
 
@@ -273,7 +273,7 @@ export default function ModelConfigPage() {
               ))}
             </div>
             {config.connection === 'proxy' && (
-              <p className="model-inline-note"><PlugZap size={14} /> 需要站点通过 npm start 部署，AI 代理才可用。</p>
+              <p className="model-inline-note"><PlugZap size={14} /> 需要站点通过 npm start 部署，智能代理才可用。</p>
             )}
           </section>
         </form>
@@ -289,11 +289,11 @@ export default function ModelConfigPage() {
               {testing
                 ? '正在向模型发送一条测试消息，通常只需要几秒。'
                 : result?.ok
-                  ? '可以回到测评结果页或训练页使用 AI 了。'
+                  ? '可以回到测评结果页或训练页使用智能功能了。'
                   : result
                     ? '检查接口地址、模型名和 API Key 后再试一次。'
                     : savedReady
-                      ? '可以测试连接，也可以直接使用 AI 解读与点评。'
+                      ? '可以测试连接，也可以直接使用智能解读与点评。'
                       : '填入服务商给你的接口地址、模型名和 API Key。'}
             </p>
 

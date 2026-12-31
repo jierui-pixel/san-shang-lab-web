@@ -1,9 +1,10 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, Info, Save } from 'lucide-react';
 import { FocusShell } from '../components/Layout';
 import { ProgressBar } from '../components/UI';
 import { createId } from '../lib/helpers';
+import { paletteStyle, quizPaletteAt } from '../lib/quizPalette';
 import { clearPaperDraft, evaluatePaperDraft, readPaperDraft, savePaperDraft } from '../lib/paper';
 import { useApp } from '../lib/storage';
 import type { PaperDraft, PaperRecord } from '../lib/types';
@@ -12,9 +13,14 @@ const LIKERT = ['很不符合', '不太符合', '一般', '比较符合', '非�
 
 export default function PaperRun() {
   const navigate = useNavigate();
-  const { addPaper } = useApp();
+  const { state, addPaper } = useApp();
   const [draft, setDraft] = useState<PaperDraft | null>(() => readPaperDraft());
   const submitted = useRef(false);
+  // 选中选项后自动跳下一题的延时器，离开页面时清理，避免组件卸载后仍改状态
+  const advanceTimer = useRef<number | null>(null);
+  useEffect(() => () => {
+    if (advanceTimer.current) window.clearTimeout(advanceTimer.current);
+  }, []);
 
   if (!draft) {
     return (
@@ -35,6 +41,13 @@ export default function PaperRun() {
   const isLast = draft.index === total - 1;
   const minutesLeft = Math.max(1, Math.ceil(((total - draft.index) * 0.25)));
 
+  const clearAdvance = () => {
+    if (advanceTimer.current) {
+      window.clearTimeout(advanceTimer.current);
+      advanceTimer.current = null;
+    }
+  };
+
   const update = (next: PaperDraft) => {
     setDraft(next);
     savePaperDraft(next);
@@ -42,10 +55,27 @@ export default function PaperRun() {
 
   const selectAnswer = (value: number) => {
     if (submitted.current) return;
+    const fromIndex = draft.index;
     update({ ...draft, answers: { ...draft.answers, [current.id]: value } });
+    // 选中后自动进入下一题；最后一题停住，由用户点击生成画像
+    clearAdvance();
+    if (fromIndex < total - 1) {
+      advanceTimer.current = window.setTimeout(() => {
+        advanceTimer.current = null;
+        setDraft((prev) => {
+          if (!prev || prev.index !== fromIndex) return prev;
+          const moved = { ...prev, index: Math.min(prev.questions.length - 1, fromIndex + 1) };
+          savePaperDraft(moved);
+          return moved;
+        });
+      }, 280);
+    }
   };
 
-  const goTo = (index: number) => update({ ...draft, index: Math.max(0, Math.min(total - 1, index)) });
+  const goTo = (index: number) => {
+    clearAdvance();
+    update({ ...draft, index: Math.max(0, Math.min(total - 1, index)) });
+  };
 
   const submit = () => {
     if (submitted.current) return;
@@ -54,6 +84,7 @@ export default function PaperRun() {
       goTo(draft.questions.findIndex((q) => q.id === missing.id));
       return;
     }
+    clearAdvance();
     submitted.current = true;
     const evaluated = evaluatePaperDraft(draft);
     const record: PaperRecord = {
@@ -76,12 +107,17 @@ export default function PaperRun() {
     else goTo(draft.index + 1);
   };
 
+  // 与正式测评答题页共用同一套动态配色：每 10 题切换一次页面主色
+  const isDark = state.settings.theme === 'dark'
+    || (state.settings.theme === 'system' && typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  const palette = quizPaletteAt(draft.index, isDark);
+
   return (
-    <FocusShell title="自主练习卷" eyebrow={`${answeredCount} / ${total} 已答`} onClose={() => navigate('/builder')}>
+    <FocusShell title="自主练习卷" eyebrow={`${answeredCount} / ${total} 已答`} onClose={() => navigate('/builder')} className="quiz-theme-shell" style={paletteStyle(palette) as React.CSSProperties}>
       <div className="quiz-page paper-run-page">
         <div className="quiz-progress-row">
           <span className="quiz-count"><strong>{String(draft.index + 1).padStart(2, '0')}</strong><i>/ {String(total).padStart(2, '0')}</i></span>
-          <div className="quiz-progress"><ProgressBar value={((draft.index + 1) / total) * 100} color="#a05e45" /></div>
+          <div className="quiz-progress"><ProgressBar value={((draft.index + 1) / total) * 100} color={palette.groupDeep} /></div>
           <span className="quiz-time">约剩 {minutesLeft} 分钟</span>
         </div>
 

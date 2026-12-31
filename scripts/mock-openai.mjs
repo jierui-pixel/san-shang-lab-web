@@ -18,12 +18,12 @@ function contentFor(messages) {
     const isMbti = user.includes('MBTI 情境二选一');
     const list = Array.from({ length: count }, (_, i) => isMbti
       ? {
-          text: `AI 测试情境 ${i + 1}：社团要临时调整周末活动安排，你会先怎么参与？`,
+          text: `智能测试情境 ${i + 1}：社团要临时调整周末活动安排，你会先怎么参与？`,
           left: '先把想到的新安排说出来，再听大家补充',
           right: '先把大家的想法听完，再慢慢整理自己的方案',
         }
       : {
-          text: `AI 测试题 ${i + 1}：面对一个没做过的小任务，我会先弄清最关键的下一步。`,
+          text: `智能测试题 ${i + 1}：面对一个没做过的小任务，我会先弄清最关键的下一步。`,
         });
     return JSON.stringify(list);
   }

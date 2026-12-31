@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Check, CheckCircle2, Info, Save } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, CheckCircle2, Save } from 'lucide-react';
 import { FocusShell } from '../components/Layout';
 import { ProgressBar } from '../components/UI';
 import {
@@ -8,10 +8,11 @@ import {
   getAssessment,
   getQuotient,
   pickQuestions,
+  nextSetIndex,
   QUOTIENT_BANKS,
-  SECTION_MAP,
 } from '../lib/data';
 import { createId } from '../lib/helpers';
+import { paletteStyle, quizPaletteAt } from '../lib/quizPalette';
 import { computeAssessmentResult, computeQuotientResult } from '../lib/scoring';
 import { clearDraft, getDraft, saveDraft, useApp } from '../lib/storage';
 import type { AssessmentRecord, Question, QuizDraft, Tier } from '../lib/types';
@@ -34,18 +35,25 @@ function groupLabel(q: Question, draft: QuizDraft): string {
 export default function Quiz() {
   const params = useParams<{ kind: 'quotient' | 'assess'; id: string }>();
   const navigate = useNavigate();
-  const { addAssessment } = useApp();
+  const { state, addAssessment } = useApp();
   const kind = params.kind === 'quotient' ? 'quotient' : 'assess';
   const id = params.id || '';
   const key = `${kind}:${id}`;
   const meta = kind === 'quotient' ? getQuotient(id) : getAssessment(id);
   const [draft, setDraft] = useState<QuizDraft | null>(() => getDraft(key));
   const submitted = useRef(false);
+  // 作答后自动跳转到下一题的延时器，手动跳题或离开页面时要清掉，避免误跳
+  const advanceTimer = useRef<number | null>(null);
+
+  useEffect(() => () => {
+    if (advanceTimer.current) window.clearTimeout(advanceTimer.current);
+  }, []);
 
   useEffect(() => {
     if (draft || !meta) return;
     const tier: Tier = 'basic';
-    const setIndex = Math.floor(Math.random() * 3);
+    // 每次从三套平行题里取与上次不同的一套，避免连续两次做到同一套
+    const setIndex = nextSetIndex(kind, id, 3);
     const questions = pickQuestions(kind, id, tier, setIndex).questions;
     const next: QuizDraft = {
       key,
@@ -69,7 +77,13 @@ export default function Quiz() {
   const isLast = draft ? draft.index === total - 1 : false;
   const currentIndex = draft?.index ?? 0;
   const minutesLeft = Math.max(1, Math.ceil((total - currentIndex) * 0.25));
-  const section = meta ? SECTION_MAP[kind === 'quotient' ? 'quotient' : getAssessment(id)!.section] : null;
+
+  const clearAdvance = () => {
+    if (advanceTimer.current) {
+      window.clearTimeout(advanceTimer.current);
+      advanceTimer.current = null;
+    }
+  };
 
   const updateDraft = (next: QuizDraft) => {
     setDraft(next);
@@ -78,11 +92,27 @@ export default function Quiz() {
 
   const selectAnswer = (value: number) => {
     if (!draft || !current || submitted.current) return;
-    updateDraft({ ...draft, answers: { ...draft.answers, [current.id]: value } });
+    const fromIndex = draft.index;
+    const nextDraft = { ...draft, answers: { ...draft.answers, [current.id]: value } };
+    updateDraft(nextDraft);
+    // 选中后短暂停留让人看清选中状态，再自动进入下一题；最后一题留给用户手动提交
+    clearAdvance();
+    if (fromIndex < draft.questions.length - 1) {
+      advanceTimer.current = window.setTimeout(() => {
+        advanceTimer.current = null;
+        setDraft((prev) => {
+          if (!prev || prev.index !== fromIndex) return prev;
+          const moved = { ...prev, index: Math.min(prev.questions.length - 1, fromIndex + 1) };
+          saveDraft(moved);
+          return moved;
+        });
+      }, 280);
+    }
   };
 
   const goTo = (index: number) => {
     if (!draft) return;
+    clearAdvance();
     const safe = Math.max(0, Math.min(draft.questions.length - 1, index));
     updateDraft({ ...draft, index: safe });
   };
@@ -95,6 +125,7 @@ export default function Quiz() {
       goTo(firstIndex);
       return;
     }
+    clearAdvance();
     submitted.current = true;
     let result;
     if (kind === 'quotient') {
@@ -165,16 +196,21 @@ export default function Quiz() {
     );
   }
 
-  const qIndex = draft.index;
-  const group = groupLabel(current, draft);
+  const qIndex = draft?.index ?? 0;
+  const group = current ? groupLabel(current, draft!) : '';
+  // 当前主题是否为深色：跟随设置里的浅色/深色/跟随系统，用于选择对应的动态配色
+  const isDark = state.settings.theme === 'dark'
+    || (state.settings.theme === 'system' && typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  // 每 10 题换一组页面主色：由当前题号与深浅主题计算整页配色变量
+  const palette = quizPaletteAt(qIndex, isDark);
 
   return (
-    <FocusShell title={title} eyebrow={draft.tier === 'detail' ? '详尽版' : '精简版'} onClose={back}>
-      <div className="quiz-page" style={{ '--sec': section?.color || 'var(--brand)' } as React.CSSProperties}>
+    <FocusShell title={title} eyebrow={draft.tier === 'detail' ? '详尽版' : '精简版'} onClose={back} className="quiz-theme-shell" style={paletteStyle(palette) as React.CSSProperties}>
+      <div className="quiz-page">
         <div className="quiz-progress-row">
           <span className="quiz-count"><strong>{String(qIndex + 1).padStart(2, '0')}</strong><i>/ {String(total).padStart(2, '0')}</i></span>
           <div className="quiz-progress">
-            <ProgressBar value={((qIndex + 1) / total) * 100} color={section?.color || 'var(--brand)'} />
+            <ProgressBar value={((qIndex + 1) / total) * 100} color={palette.groupDeep} />
           </div>
           <span className="quiz-time">约剩 {minutesLeft} 分钟</span>
         </div>
@@ -257,7 +293,6 @@ export default function Quiz() {
               <span><i className="is-current" /> 当前</span>
               <span><i className="is-answered" /> 已答</span>
             </div>
-            <p className="sheet-note"><Info size={13} /> 可以用键盘 1–{current.options ? '2' : '5'} 作答</p>
           </aside>
         </div>
       </div>

@@ -70,13 +70,13 @@ async function requestProxy(
       }),
     });
   } catch {
-    throw new AiError('当前站点没有可用的 AI 代理', 'PROXY_UNAVAILABLE');
+    throw new AiError('当前站点没有可用的智能代理', 'PROXY_UNAVAILABLE');
   }
 
   const contentType = response.headers.get('content-type') || '';
   if (!contentType.includes('application/json')) {
     if (response.ok || response.status === 404 || response.status === 405) {
-      throw new AiError('当前站点以静态页面托管，没有可用的 AI 代理', 'PROXY_UNAVAILABLE');
+      throw new AiError('当前站点以静态页面托管，没有可用的智能代理', 'PROXY_UNAVAILABLE');
     }
     throw new AiError(`代理返回异常（HTTP ${response.status}）`, 'PROXY_ERROR', response.status);
   }
@@ -180,7 +180,7 @@ export async function requestChat(
     try {
       return await requestProxy(config, messages, temperature, maxTokens);
     } catch (error) {
-      const err = error instanceof AiError ? error : new AiError('AI 代理请求失败', 'PROXY_ERROR');
+      const err = error instanceof AiError ? error : new AiError('智能代理请求失败', 'PROXY_ERROR');
       const canFallback = config.connection === 'auto' && (err.code === 'PROXY_UNAVAILABLE' || err.code === 'HOST_NOT_ALLOWED');
       if (!canFallback) throw err;
       proxyError = err;
@@ -191,7 +191,7 @@ export async function requestChat(
     return await requestDirect(config, messages, temperature, maxTokens);
   } catch (error) {
     if (proxyError && proxyError.code === 'HOST_NOT_ALLOWED' && error instanceof AiError && error.code === 'DIRECT_FAILED') {
-      throw new AiError('这个自定义接口没有被本站代理放行，浏览器直连也未成功。请联系站点部署者把该域名加入 AI_ALLOWED_HOSTS。', error instanceof AiError ? error.code : 'DIRECT_FAILED');
+      throw new AiError('这个自定义接口没有被本站代理放行，浏览器直连也未成功。请联系站点部署者将该域名加入代理允许列表。', error instanceof AiError ? error.code : 'DIRECT_FAILED');
     }
     throw error;
   }
@@ -290,7 +290,7 @@ export async function generatePracticeReview(record: PracticeRecord, config: Mod
 
 function parseJsonArray(content: string): unknown[] {
   let cleaned = content.replace(/```(?:json)?/gi, '').replace(/```/g, '').trim();
-  if (!cleaned) throw new AiError('AI 返回了空内容', 'AI_EMPTY');
+  if (!cleaned) throw new AiError('智能服务返回了空内容', 'AI_EMPTY');
   let parsed: unknown = null;
   try {
     parsed = JSON.parse(cleaned);
@@ -321,7 +321,7 @@ function parseJsonArray(content: string): unknown[] {
   if (parsed && typeof parsed === 'object' && Array.isArray((parsed as { questions?: unknown[] }).questions)) {
     return (parsed as { questions: unknown[] }).questions;
   }
-  throw new AiError('AI 返回的题目不是有效的 JSON 数组，请再试一次。', 'AI_BAD_JSON');
+  throw new AiError('智能服务返回的题目不是有效的 JSON 数组，请再试一次。', 'AI_BAD_JSON');
 }
 
 function roundRobin(keys: string[], count: number): string[] {
@@ -384,7 +384,7 @@ export async function generateAiQuestions(
   if (!meta) throw new AiError('没有找到这项测评', 'NOT_FOUND');
 
   const count = (kind === 'quotient' ? planCount('quotient', id) : planCount('assess', id))[tier];
-  if (count > 24) throw new AiError('AI 出题目前支持 24 题以内的档位，请切换为精简档。', 'TOO_MANY_QUESTIONS');
+  if (count > 24) throw new AiError('智能出题目前支持 24 题以内的档位，请切换为精简档。', 'TOO_MANY_QUESTIONS');
 
   let groups: string[];
   if (kind === 'quotient') {
@@ -411,7 +411,7 @@ export async function generateAiQuestions(
   );
   const items = parseJsonArray(response.content);
   if (items.length < count) {
-    throw new AiError(`AI 只返回了 ${items.length} 道题（需要 ${count} 道），请再试一次。`, 'AI_TOO_FEW');
+    throw new AiError(`智能服务只返回了 ${items.length} 道题（需要 ${count} 道），请再试一次。`, 'AI_TOO_FEW');
   }
 
   const stamp = Date.now();
@@ -420,7 +420,7 @@ export async function generateAiQuestions(
     const item = items[i];
     const obj = typeof item === 'string' ? { text: item } : (item as Record<string, unknown>);
     const text = String(obj?.text || '').trim();
-    if (text.length < 6) throw new AiError('AI 返回的题目内容不完整，请再试一次。', 'AI_BAD_ITEM');
+    if (text.length < 6) throw new AiError('智能服务返回的题目内容不完整，请再试一次。', 'AI_BAD_ITEM');
     const qid = `ai_${stamp}_${i + 1}`;
 
     if (kind === 'quotient') {
@@ -431,10 +431,10 @@ export async function generateAiQuestions(
         const leftText = String(obj.left || '').trim();
         const rightText = String(obj.right || '').trim();
         if (leftText.length < 2 || rightText.length < 2) {
-          throw new AiError('AI 返回的二选一选项不完整，请再试一次。', 'AI_BAD_OPTION');
+          throw new AiError('智能服务返回的二选一选项不完整，请再试一次。', 'AI_BAD_OPTION');
         }
         const axis = ameta.intro.axes.find((a) => a.axis === groups[i]);
-        if (!axis) throw new AiError('AI 出题的偏好轴不完整。', 'AI_BAD_AXIS');
+        if (!axis) throw new AiError('智能出题的偏好轴不完整。', 'AI_BAD_AXIS');
         questions.push({
           id: qid,
           axis: axis.axis,

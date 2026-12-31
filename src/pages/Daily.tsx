@@ -1,95 +1,161 @@
+/**
+ * 每日运势页面（/daily）
+ * ------------------------------------------------------------
+ * 原「每日一题」改为「每日运势」：
+ * - 未填写出生信息时先显示表单；
+ * - 填好后用本地算法排今日运势，展示今日寄语、避雷提醒与五样幸运小物；
+ * - 右侧展示命主信息与算法依据，整体延续手账纸张风格。
+ */
 import { Link } from 'react-router-dom';
-import { ArrowRight, CalendarDays, Check, Leaf, Quote, Sparkles } from 'lucide-react';
+import {
+  ArrowRight,
+  BookOpen,
+  CalendarDays,
+  Compass,
+  Gem,
+  Hash,
+  MapPin,
+  Palette,
+  ShieldAlert,
+  Sparkles,
+  Type,
+} from 'lucide-react';
 import { PageIntro } from '../components/Layout';
-import { getQuotient } from '../lib/data';
-import { currentStreak, dailyQuestionFor, dayKey, localDateLabel } from '../lib/helpers';
+import { birthFromProfile, computeDailyFortune, hasBirthInfo } from '../lib/dailyFortune';
 import { useApp } from '../lib/storage';
 
-const ANSWER_LABELS = ['很不符合', '不太符合', '一般', '比较符合', '非常符合'];
+/** 五行的中文名，用于把喜用五行数组展示成“水、木”这样的文案 */
+const ELEMENT_NAME: Record<string, string> = { wood: '木', fire: '火', earth: '土', metal: '金', water: '水' };
 
 export default function Daily() {
-  const { state, saveDaily } = useApp();
-  const date = dayKey();
-  const entry = dailyQuestionFor(date);
-  const answer = state.daily[date];
-  const meta = getQuotient(entry.quotientKey)!;
-  const sub = entry.question.sub || meta.subs[0]?.key;
-  const effective = answer ? (entry.question.reverse ? 6 - answer.value : answer.value) : 0;
-  const suggestion = answer ? meta.suggestions[sub]?.[effective >= 4 ? 'up' : 'low'] : '';
-  const streak = currentStreak(state);
-  const answeredDays = Object.keys(state.daily).length;
+  // 读取本机资料；出生信息统一在「我的 → 编辑资料」里保存，这里只自动读取并排盘
+  const { state } = useApp();
+  const profile = state.profile;
+  const ready = hasBirthInfo(profile);
+  const birth = birthFromProfile(profile);
+  // 每天打开页面时按当天日期重新计算，不需要用户手动操作
+  const fortune = ready ? computeDailyFortune(new Date(), birth) : null;
 
   return (
-    <div className="daily-page page-enter">
+    <div className="daily-page fortune-daily-page page-enter">
       <PageIntro
-        kicker={localDateLabel()}
-        title="每日一题"
-        description="用半分钟，和自己对一次话。"
-        action={<div className="daily-streak-chip"><Leaf size={16} /> 连续练习 <strong>{streak}</strong> 天</div>}
+        kicker="每日运势 · 传统文化视角"
+        title="今日运势手账"
+        description="按出生信息与今日干支排一页手账，写一句今天的寄语，也提醒自己绕开小坑。"
+        action={<div className="daily-streak-chip"><CalendarDays size={16} /> {fortune ? fortune.dateLabel : '今天'}</div>}
       />
 
-      <div className="daily-layout">
-        <section className="daily-main-card paper-card">
-          <span className="daily-card-corner" aria-hidden="true"><Quote size={75} strokeWidth={0.7} /></span>
-          <div className="daily-tags">
-            <span className="daily-tag"><Sparkles size={14} /> {meta.name}</span>
-            <span className="daily-tag soft">{entry.subName}</span>
-          </div>
-          <blockquote className="daily-big-question">{entry.question.text}</blockquote>
-          <div className="daily-options" role="group" aria-label="选择符合程度">
-            {ANSWER_LABELS.map((label, i) => {
-              const value = i + 1;
-              const selected = answer?.value === value;
-              return (
-                <button
-                  key={label}
-                  className={`daily-option ${selected ? 'is-selected' : ''}`}
-                  disabled={!!answer}
-                  onClick={() => saveDaily(date, { questionId: entry.question.id, quotientKey: entry.quotientKey, value, ts: Date.now() })}
-                  aria-pressed={selected}
-                >
-                  <span className="daily-option-number">{value}</span>
-                  <span>{label}</span>
-                  <span className="daily-option-check">{selected && <Check size={17} />}</span>
-                </button>
-              );
-            })}
-          </div>
-          {!answer && <p className="daily-footnote">没有标准答案，选此刻最像你的那一项。</p>}
+      {!ready ? (
+        <section className="paper-card fortune-onboard-card">
+          <span className="daily-card-corner" aria-hidden="true"><BookOpen size={75} strokeWidth={0.7} /></span>
+          <p className="section-kicker"><Sparkles size={15} /> 先补全你的出生信息</p>
+          <h2>每日运势会按你的资料自动生成</h2>
+          <p className="fortune-onboard-desc">出生日期决定日柱与日主五行，出生时间用于安时柱，出生城市用于真太阳时校正。这些信息在「我的 → 编辑资料」里填写并保存在本机，之后每天打开都会自动排好当天的手账。</p>
+          <Link to="/me?edit=1" className="btn btn-primary">去「我的」补全资料 <ArrowRight size={16} /></Link>
         </section>
+      ) : fortune ? (
+        <div className="daily-layout fortune-daily-layout">
+          <section className="paper-card fortune-paper-main">
+            <div className="tape" aria-hidden="true" />
+            <header className="fortune-paper-head">
+              <div>
+                <p className="section-kicker"><span className="kicker-dot is-terracotta" /> 今日运势手账</p>
+                <h2>{fortune.dateLabel}</h2>
+              </div>
+              <div className="fortune-head-tags">
+                <span className="daily-badge"><Sparkles size={14} /> {fortune.tone === '顺' ? '今日顺遂' : '今日求稳'}</span>
+              </div>
+            </header>
 
-        <aside className="daily-side">
-          {answer ? (
-            <section className="paper-card daily-response-card">
-              <p className="section-kicker"><Check size={15} /> 今天的你</p>
-              <h2>已记下这一笔</h2>
-              <div className="daily-answer-row">
-                <span>{ANSWER_LABELS[answer.value - 1]}</span>
-                <div className="daily-answer-dots">{[1, 2, 3, 4, 5].map((n) => <i key={n} className={n === answer.value ? 'is-on' : ''} />)}</div>
+            <div className="fortune-meta-line">
+              <span>{fortune.dayPillar}日</span>
+              <i aria-hidden="true" />
+              <span>{fortune.buildGod}日</span>
+              <i aria-hidden="true" />
+              <span>{fortune.dayMaster}日主</span>
+              <i aria-hidden="true" />
+              <span>今日{fortune.relation}</span>
+            </div>
+
+            <blockquote className="fortune-quote is-large">
+              <span className="fortune-label">今日寄语</span>
+              <p>{fortune.message}</p>
+            </blockquote>
+
+            <div className="fortune-warning is-large">
+              <span className="fortune-warning-icon"><ShieldAlert size={17} /></span>
+              <div>
+                <span>避雷提醒</span>
+                <p>{fortune.warning}</p>
               </div>
-              <div className="daily-suggestion">
-                <span>今天的小动作</span>
-                <p>{suggestion || '给自己留一分钟，感受一下刚才的选择。'}</p>
+            </div>
+
+            <div className="fortune-lucky-title"><span>今日幸运小物</span><i aria-hidden="true" /></div>
+            <div className="lucky-grid is-large">
+              <div className="lucky-card is-color">
+                <span className="lucky-swatch is-large" style={{ background: fortune.luckyColor.hex }} aria-hidden="true" />
+                <small><Palette size={13} /> 幸运色</small>
+                <strong>{fortune.luckyColor.name}</strong>
+                <em>属{fortune.luckyColor.element} · {fortune.luckyColor.hex}</em>
               </div>
-              <div className="daily-response-links">
-                <Link to={`/assess/quotient/${entry.quotientKey}`} className="btn btn-primary btn-wide">测完整份{meta.name} <ArrowRight size={17} /></Link>
-                <Link to="/records" className="text-link">查看记录 <ArrowRight size={14} /></Link>
+              <div className="lucky-card">
+                <span className="lucky-big-number">{fortune.luckyNumber.value}</span>
+                <small><Hash size={13} /> 幸运数字</small>
+                <strong>{fortune.luckyNumber.note} · 属{fortune.luckyNumber.element}</strong>
+                <em>河图五行生成数</em>
               </div>
-            </section>
-          ) : (
-            <section className="paper-card daily-response-card is-waiting">
-              <p className="section-kicker"><CalendarDays size={15} /> 每日一题</p>
-              <h2>答案没有好坏</h2>
-              <p>选一个最接近当下状态的选项，会得到一条今天就能做的小建议。</p>
-            </section>
-          )}
-          <section className="paper-card daily-totals-card">
-            <div><strong>{answeredDays}</strong><span>天留下回答</span></div>
-            <i />
-            <div><strong>{streak}</strong><span>天连续练习</span></div>
+              <div className="lucky-card">
+                <span className="lucky-big-icon"><Compass size={26} /></span>
+                <small>幸运方位</small>
+                <strong>{fortune.luckyDirection.value}</strong>
+                <em>属{fortune.luckyDirection.element}</em>
+              </div>
+              <div className="lucky-card">
+                <span className="lucky-big-letter">{fortune.luckyLetter.value}</span>
+                <small><Type size={13} /> 幸运字母</small>
+                <strong>属{fortune.luckyLetter.element}</strong>
+                <em>字母序数配五行</em>
+              </div>
+              <div className="lucky-card is-wide">
+                <span className="lucky-big-icon"><Gem size={25} /></span>
+                <div>
+                  <small>幸运饰品</small>
+                  <strong>{fortune.luckyAccessory.name}</strong>
+                  <em>属{fortune.luckyAccessory.element} · {fortune.luckyAccessory.note}</em>
+                </div>
+              </div>
+            </div>
+
+            <div className="daily-foot fortune-foot">
+              <span className="fortune-auto-note"><Sparkles size={13} /> 资料已保存 · 每日自动生成</span>
+              <Link to="/fortune" className="text-link">去占卜与术数看看 <ArrowRight size={14} /></Link>
+            </div>
           </section>
-        </aside>
-      </div>
+
+          <aside className="daily-side">
+            <section className="paper-card fortune-profile-card">
+              <p className="section-kicker"><MapPin size={15} /> 你的排盘信息</p>
+              <h2>{fortune.dayMaster}日主</h2>
+              <p className="fortune-profile-strength">{fortune.strengthLabel}</p>
+              <dl className="fortune-profile-list">
+                <div><dt>出生日期</dt><dd>{birth.date}{birth.time ? ` ${birth.time}` : ''}</dd></div>
+                <div><dt>性别 / 城市</dt><dd>{birth.gender === 'male' ? '男' : '女'} · {birth.city}</dd></div>
+                <div><dt>今日干支</dt><dd>{fortune.dayPillar}日（{fortune.monthPillar}月）</dd></div>
+                <div><dt>建除十二神</dt><dd>{fortune.buildGod}日 · {fortune.buildMood}</dd></div>
+                <div><dt>喜用五行</dt><dd>{fortune.favorable.map((el) => ELEMENT_NAME[el]).join('、')}</dd></div>
+              </dl>
+            </section>
+
+            <section className="paper-card fortune-basis-card">
+              <p className="section-kicker"><BookOpen size={15} /> 算法依据</p>
+              <ul>
+                {fortune.basis.map((line) => <li key={line}>{line}</li>)}
+              </ul>
+              <p className="fortune-basis-note">传统文化视角，仅供娱乐与自我观照，不替代现实判断。</p>
+            </section>
+          </aside>
+        </div>
+      ) : null}
     </div>
   );
 }

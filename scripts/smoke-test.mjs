@@ -30,6 +30,9 @@ const link = async (name) => page.getByRole('link', { name }).first().click();
 await go('/');
 console.log('✓ 看板加载');
 assert.equal(await page.locator('.orbit-bubble').count(), 10, '十商星图应有 10 个气泡');
+assert.equal(await page.locator('.scrap-card').count(), 0, '未测评时手账板不应钉出任何卡片');
+assert.equal(await page.locator('.scrap-empty').isVisible(), true, '未测评时应显示手账空状态');
+assert.equal(await page.locator('.daily-fortune-card').count(), 1, '首页应有每日运势卡片');
 assert.equal(await page.locator('.assess-card').count(), 0);
 assert.equal(await page.locator('.bottom-nav').isVisible(), false);
 assert.equal(await page.locator('h1').first().isVisible(), true);
@@ -38,10 +41,22 @@ assert.match(await page.locator('.quick-grid').innerText(), /成长趋势/);
 assert.match(await page.locator('.quick-grid').innerText(), /每日一题/);
 assert.equal(await page.locator('.quick-grid a[href="/train"]').count(), 1, '快捷入口应保留情境训练');
 assert.equal(await page.locator('.quick-grid a[href="/builder"]').count(), 1, '快捷入口应保留自主出题');
-assert.equal(await page.locator('.dash-lower-grid .daily-card .scale-dot').count(), 5, '首页每日一题答题卡应恢复');
 const quickBox = await page.locator('.quick-grid').boundingBox();
 const lowerBox = await page.locator('.dash-lower-grid').boundingBox();
-assert.ok(quickBox.y + quickBox.height <= lowerBox.y + 1, '两个长方形快捷入口应移到看板与练习日历之间');
+assert.ok(quickBox.y >= lowerBox.y + lowerBox.height - 1, '快捷入口应保留在你更新后的看板布局中，位于练习日历下方');
+
+// 每日运势：出生信息统一在「我的 → 编辑资料」里保存，看板与每日运势页自动生成
+await go('/me?edit=1');
+await page.locator('.profile-birth-block input[type="date"]').fill('2002-08-15');
+await page.getByRole('button', { name: /^保存/ }).click();
+await go('/');
+await page.locator('.daily-fortune-card .fortune-quote').waitFor({ state: 'visible' });
+assert.equal((await state()).profile.birthDate, '2002-08-15', '出生信息应保存到本机资料');
+assert.equal(await page.locator('.daily-fortune-card .lucky-tag').count(), 5, '今日运势应有幸运色、数字、方位、字母、饰品五项');
+assert.match(await page.locator('.daily-fortune-card .fortune-warning').innerText(), /避雷提醒/);
+assert.match(await page.locator('.daily-fortune-card .fortune-quote').innerText(), /今日寄语/);
+assert.equal(await page.locator('.daily-fortune-card input').count(), 0, '每日运势卡片内不应再出现出生信息表单');
+console.log('✓ 每日运势按资料自动生成并展示今日寄语与五样幸运小物');
 
 // 十商星图：仅悬停不转，按住左键拖动才旋转，拖动不误触跳转
 const orbit = page.locator('.orbit-wrap');
@@ -95,12 +110,11 @@ assert.match(await page.locator('.training-chart-foot').innerText(), /当日均�
 await page.locator('.training-recommend-card select').selectOption('iq');
 console.log('✓ 推荐训练做题卡片、十商下拉与双视图组合图');
 
-// 每日一题（独立页）
+// 每日运势独立页
 await go('/daily');
-await page.locator('.daily-option').last().click();
-await page.locator('.daily-response-card:not(.is-waiting)').waitFor({ state: 'visible' });
-assert.equal((await state()).daily[Object.keys((await state()).daily)[0]].value, 5);
-console.log('✓ 每日一题作答并保存');
+await page.locator('.fortune-daily-page .fortune-quote').waitFor({ state: 'visible' });
+assert.match(await page.locator('.fortune-daily-page .fortune-quote').innerText(), /今日寄语/);
+console.log('✓ 每日运势独立页展示今日手账');
 
 // 记录页：22 个正方形测评格子，未测评写“未测评”且点击跳到测评页
 await go('/records');
@@ -137,12 +151,12 @@ await page.waitForURL('**/assess/quotient/iq');
 assert.equal(await page.locator('.detail-hero h1').innerText(), '智商');
 assert.equal(await page.getByText('怎么读结果', { exact: true }).count(), 0, '应移除“怎么读结果”');
 assert.equal(await page.getByText('适合什么时候测', { exact: true }).count(), 0, '应移除“适合什么时候测”');
-await page.getByRole('button', { name: /开始测评/ }).click();
+await page.getByRole('button', { name: /本地题库/ }).click();
 await page.waitForURL('**/quiz/quotient/iq');
 await page.locator('.likert-option').first().waitFor({ state: 'visible' });
 for (let i = 0; i < 12; i += 1) {
   await page.locator('.likert-option').last().click();
-  if (i < 11) await page.getByRole('button', { name: /下一题/ }).click();
+  if (i < 11) await page.waitForFunction((n) => document.querySelector('.quiz-count strong')?.textContent?.trim() === n, String(i + 2).padStart(2, '0'));
   else await page.getByRole('button', { name: /提交并查看结果/ }).click();
 }
 await page.waitForURL('**/result/**');
@@ -154,17 +168,14 @@ assert.equal(await page.locator('.dim-row').count(), 4, '结果应有四个子�
 assert.equal(await page.locator('.action-item').count(), 3, '结果应有三条行动建议');
 console.log('✓ 完成智商测评并生成结果', await page.locator('.result-score-line strong').innerText());
 
-// 结果页保存笔记
-const note = page.locator('.note-card textarea');
-await note.fill('今天先做一件小事。');
-await note.blur();
-assert.equal((await state()).records[0].note, '今天先做一件小事。');
-console.log('✓ 结果笔记保存');
-
 // 首页星图更新
 await go('/');
 assert.match(await page.locator('.orbit-bubble.is-tested').first().innerText(), /智商/);
 assert.match(await page.locator('.orbit-bubble.is-tested strong').innerText(), /^\d+$/);
+assert.equal(await page.locator('.scrap-card').count(), 1, '只应钉出已测评的项目');
+assert.match(await page.locator('.scrap-card').first().innerText(), /智商/);
+assert.match(await page.locator('.scrap-card .scrap-value').first().innerText(), /^\d+分$/);
+assert.equal(await page.locator('.scrap-empty').count(), 0, '有测评后不应再显示空状态');
 console.log('✓ 首页星图同步最新得分');
 
 // 情境训练
@@ -222,7 +233,7 @@ await page.locator('.quiz-card').waitFor({ state: 'visible' });
 for (let i = 0; i < 5; i += 1) {
   if (await page.locator('.binary-option').count()) await page.locator('.binary-option').first().click();
   else await page.locator('.likert-option').nth(2).click();
-  if (i < 4) await page.getByRole('button', { name: /下一题/ }).click();
+  if (i < 4) await page.waitForFunction((n) => document.querySelector('.quiz-count strong')?.textContent?.trim() === n, String(i + 2).padStart(2, '0'));
   else await page.getByRole('button', { name: /生成我的画像/ }).click();
 }
 await page.waitForURL('**/paper-result/**');
@@ -233,12 +244,12 @@ console.log('✓ 自主出题组卷、答题与画像');
 
 // MBTI 20 题完整流程
 await go('/assess/assess/mbti');
-await page.getByRole('button', { name: /开始测评/ }).click();
+await page.getByRole('button', { name: /本地题库/ }).click();
 await page.waitForURL('**/quiz/assess/mbti');
 await page.locator('.binary-option').first().waitFor({ state: 'visible' });
 for (let i = 0; i < 20; i += 1) {
   await page.locator('.binary-option').first().click();
-  if (i < 19) await page.getByRole('button', { name: /下一题/ }).click();
+  if (i < 19) await page.waitForFunction((n) => document.querySelector('.quiz-count strong')?.textContent?.trim() === n, String(i + 2).padStart(2, '0'));
   else await page.getByRole('button', { name: /提交并查看结果/ }).click();
 }
 await page.waitForURL('**/result/**');

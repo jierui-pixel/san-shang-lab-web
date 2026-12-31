@@ -12,6 +12,7 @@
     "test": "node scripts/smoke-test.mjs",
     "test:ai": "node scripts/ai-smoke-test.mjs",
     "test:fortune": "node scripts/fortune-smoke-test.mjs",
+    "check:banks": "node scripts/banks-check.mjs",
     "check:a11y": "node scripts/axe-check.mjs && node scripts/axe-dark-check.mjs"
   },
   "dependencies": {

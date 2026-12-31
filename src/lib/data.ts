@@ -187,6 +187,26 @@ export function pickQuestions(kind: QuestionKind, id: string, tier: Tier, setInd
   return { setIndex, tier, questions, total: questions.length };
 }
 
+const SET_CYCLE_KEY = 'zihua-set-cycle-v1';
+
+// 三套本地平行题按测评分别记上次用过的套号，下次从其余两套中随机，保证连续两次不重题
+export function nextSetIndex(kind: QuestionKind, id: string, count = 3): number {
+  if (count <= 1) return 0;
+  try {
+    const raw = window.localStorage.getItem(SET_CYCLE_KEY);
+    const map: Record<string, number> = raw ? JSON.parse(raw) : {};
+    const mapKey = `${kind}:${id}`;
+    const last = typeof map[mapKey] === 'number' ? map[mapKey] : -1;
+    const pool = Array.from({ length: count }, (_, i) => i).filter((i) => i !== last);
+    const picked = pool[Math.floor(Math.random() * pool.length)] ?? 0;
+    map[mapKey] = picked;
+    window.localStorage.setItem(SET_CYCLE_KEY, JSON.stringify(map));
+    return picked;
+  } catch {
+    return Math.floor(Math.random() * count);
+  }
+}
+
 export function planCount(kind: QuestionKind, id: string) {
   return kind === 'quotient' ? PLAN.quotient : PLAN[id] || PLAN.quotient;
 }

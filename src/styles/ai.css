@@ -109,9 +109,7 @@ html[data-theme="dark"] .ai-error { color: #f0b1a9; }
 .ai-review-card .ai-empty { border-color: color-mix(in srgb, var(--terracotta) 34%, var(--line)); }
 .ai-review-card .ai-card-foot { border-top-color: color-mix(in srgb, var(--terracotta) 23%, var(--line)); }
 
-.ai-new-block { margin-top: 15px; padding-top: 14px; border-top: 1px dashed var(--line); }
-.ai-new-rule { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; color: var(--ink-3); font-size: 0.67rem; white-space: nowrap; }
-.ai-new-rule::before, .ai-new-rule::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.ai-new-block { margin-top: 12px; }
 .ai-new-note { margin: 8px 0 0; color: var(--ink-3); font-size: 0.67rem; line-height: 1.55; text-align: center; }
 .ai-new-note a { color: var(--brand); font-weight: 600; margin-left: 3px; }
 .ai-new-note.is-error { display: flex; align-items: flex-start; justify-content: center; gap: 4px; color: #a24e46; text-align: left; }

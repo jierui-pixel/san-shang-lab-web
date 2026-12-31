@@ -1,0 +1,59 @@
+自画像 · 成长手账 Web 完整版
+========================================
+
+一、最快打开方式（Windows）
+
+1. 电脑需要安装 Node.js 18 或更高版本：https://nodejs.org/
+2. 双击本文件夹里的「启动网页.bat」。
+3. 默认浏览器会自动打开：http://127.0.0.1:4173/
+4. 不要关闭弹出的黑色命令行窗口；关闭它就会停止网页服务。
+
+二、这个文件夹里有什么
+
+- dist/               已经构建好的网页文件
+- src/                完整前端源码（React + TypeScript）
+- public/             图片、MBTI 插画、图标等资源
+- server/             同源 AI 转发代理
+- server.mjs          生产静态服务器 + AI 代理（无需额外依赖）
+- scripts/            数据抽取、冒烟测试与测试脚本
+- docs/               README 的预览截图
+- README.md           完整项目说明
+- package.json        项目元数据与 npm 命令
+
+三、开发者修改代码
+
+需要先安装依赖：
+
+    npm install
+    npm run dev
+
+修改完成后运行：
+
+    npm run build
+    npm test
+    npm run test:fortune
+    npm run test:ai
+
+AI 测试不需要真实 API Key：会启动本地模拟模型接口。
+
+四、AI 模型配置
+
+打开导航中的「模型」页，填入每位访客自己的接口地址、模型名和 API Key。
+Key 只保存在该访客浏览器的 localStorage 中；本站服务器只转发请求，不保存 Key。
+默认连接方式「自动」优先走本站 /api/ai/chat 代理。
+
+五、给别人从公网打开
+
+本文件夹可以在本机直接运行；要让互联网上的其他人访问，需要把整个文件夹部署到支持 Node 的服务
+（如 Render、Railway 或 VPS），然后运行：
+
+    npm start
+
+默认监听 0.0.0.0:4173，可用环境变量 PORT、HOST 修改。
+GitHub Pages 只能托管静态页面，无法使用需要 Node 的 AI 代理。
+
+六、说明
+
+- 本包不包含 node_modules（运行已构建好的网站不需要它；开发源码时需要执行 npm install）。
+- 占卜与术数 32 项中，看手相与看阳宅需要图片识别，当前标为「即将开放」。
+- 详细说明见同目录下的 README.md。
